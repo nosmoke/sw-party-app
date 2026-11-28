@@ -94,6 +94,16 @@ service cloud.firestore {
       }
     }
 
+    // error reports: any device writes its own, only the manager reads and deletes them
+    match /errs/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(["t", "msg", "where", "stack", "ctx", "ver", "game", "mode", "dev", "uid", "email", "ua", "view"])
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 500
+        && request.resource.data.get("stack", "").size() <= 3000 && request.resource.data.get("ctx", "").size() <= 6000
+        && (request.resource.data.get("email", "") == "" || (google() && request.resource.data.email == email()));
+      allow read, delete: if admin();
+    }
+
     // anonymous visit counting: each device writes its own visits, only the manager reads them
     match /visits/{id} {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid

@@ -253,7 +253,11 @@ input[type=number],input[type=text],input[type=search],select,textarea{backgroun
 .st-days{display:grid;gap:3px}.st-day{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:.82rem}
 .st-bar{height:10px;background:color-mix(in srgb,var(--line) 60%,transparent);border-radius:5px;overflow:hidden}.st-bar i{display:block;height:100%;background:var(--accent);border-radius:5px}
 .st-n{font-variant-numeric:tabular-nums;text-align:start}
-.app.player #gmStats,.app.player #gmDms,.app.player #gmLib{display:none}
+.app.player #gmStats,.app.player #gmDms,.app.player #gmLib,.app.player #gmErrs{display:none}
+.er-g{border:1px solid var(--line,#ddd);border-radius:8px;padding:8px 10px;margin:6px 0;background:var(--card,#fff)}
+.er-g pre{white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;font-size:11px;max-height:220px;overflow:auto;background:rgba(0,0,0,.04);padding:6px;border-radius:6px;margin:4px 0}
+.er-g .er-h{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.er-g .er-m{direction:ltr;text-align:left;font-family:ui-monospace,monospace;font-size:12px;word-break:break-word}
 .lib-skill{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.lib-skill summary{cursor:pointer;font-weight:600}.lib-skill ol{margin:6px 0;padding-inline-start:20px}.lib-skill li{margin:3px 0}
 .lib-acts{display:flex;gap:6px;flex-wrap:wrap}
 .bked{position:fixed;inset:0;z-index:70;background:rgba(20,16,10,.45);display:flex;align-items:center;justify-content:center;padding:12px}
@@ -567,6 +571,24 @@ svg.d20{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:curren
 .lt{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:6px 0;background:var(--sunk)}
 .lt.off{opacity:.65}
 .lt.low{border-color:var(--warn)}
+.fx{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:6px 0;background:var(--sunk)}
+.fx.low{border-color:#c77}
+.fx .lt-a{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.fx-add{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.fx-add input[type=number]{width:4.5em}.fx-add input[type=text]{width:8em}
+.fxchip{display:inline-flex;gap:3px;align-items:center;font-size:.8rem;padding:1px 7px;border:1px dashed var(--line);border-radius:999px;background:var(--surface)}
+.chip-c .fxt,.fxchip .fxt{opacity:.75;font-size:.85em}
+.dialog.guide-dlg{max-width:min(640px,96vw);width:min(640px,96vw);max-height:88vh;overflow:auto}
+.guide-l{list-style:none;padding:0;margin:8px 0;counter-reset:g}
+.guide-l li{display:grid;grid-template-columns:28px 1fr auto;gap:4px 10px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.guide-l li .gn{counter-increment:g;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:700;background:var(--sunk);border:1px solid var(--line)}
+.guide-l li .gn::before{content:counter(g)}
+.guide-l li.ok .gn{background:#2e7d4f;color:#fff;border-color:#2e7d4f}.guide-l li.ok .gn::before{content:"✓"}
+.guide-l li p{margin:2px 0 0}
+.guide-bar{height:6px;border-radius:3px;background:var(--sunk);overflow:hidden;margin:4px 0 2px}.guide-bar i{display:block;height:100%;background:#2e7d4f}
+.spot{outline:3px solid #d08a1e!important;outline-offset:3px;border-radius:6px;animation:spotp 1s ease-in-out 3}
+@keyframes spotp{50%{outline-color:rgba(208,138,30,.25)}}
+.spot-tip{position:absolute;z-index:60;max-width:260px;background:#3b2a12;color:#fff;font-size:.85rem;padding:6px 10px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
 .lt-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
 .lt-a{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 .lt-add{margin-top:6px;display:flex;width:100%;max-width:100%}.lt-add select{flex:1 1 0;width:0;min-width:0}
@@ -850,6 +872,7 @@ header.top .btn.ico{min-width:36px;padding-inline:8px;font-size:1rem;line-height
     <div class="tools">
     <button class="mode-sw" id="modeBtn" role="switch" aria-checked="false"></button>
     <button class="btn small ico" id="themeBtn" title="מראה: אוטומטי לפי המכשיר, בהיר או כהה"></button>
+    <button class="btn small ico dm-only" id="guideBtn" title="מדריך למנחה" aria-label="מדריך למנחה">?</button>
     <button class="btn small ico" id="backupBtn" aria-expanded="false" aria-controls="backupPanel" title="הגדרות" aria-label="הגדרות">⚙</button>
     <button class="btn small ico" id="collapseBtn" title="מזעור: להשאיר רק שורת סיכום קטנה" aria-label="מזעור">▴</button>
     </div>
@@ -1077,6 +1100,7 @@ header.top .btn.ico{min-width:36px;padding-inline:8px;font-size:1rem;line-height
         <section class="sbox" aria-label="סדר הליכה"><h3>סדר הליכה <small>מ 6</small></h3><ol class="march" id="advMarch"></ol>
           <p class="muted small" id="advMarchNote">הראשון ברשימה הולך בראש. גוררים שורה או לוחצים על החצים. 🔥 = מחזיק אור.</p></section>
         <section class="sbox" id="advLightBox" aria-label="זמן ותאורה"><h3>זמן ותאורה <small>ש 43, 58</small></h3><div id="advLight"></div></section>
+        <section class="sbox" id="advFxBox" aria-label="לחשים ומצבים עם משך"><h3>לחשים ומצבים</h3><div id="advFx"></div></section>
         <section class="sbox" id="advXpBox"><h3>נק״ן ואוצר <small>מ 44</small></h3>
           <div class="pool"><span>קופת נק״ן: <b class="num" id="advXP">0</b></span>
             <span class="hpctl"><input type="number" data-in="xpadd" inputmode="numeric" placeholder="נק״ן" aria-label="נק״ן להוספה לקופה"><button class="btn small" data-act="xp-add">הוספה לקופה</button></span>
@@ -1147,6 +1171,13 @@ header.top .btn.ico{min-width:36px;padding-inline:8px;font-size:1rem;line-height
     <h3 id="rollTitle" tabindex="-1">גלגול תכונות</h3>
     <div id="rollBody"></div>
     <div class="acts"><button class="btn primary" id="rollApply" disabled>קביעת התכונות</button><button class="btn" id="rollCancel">ביטול</button></div>
+  </div>
+</div>
+<div class="scrim" id="guideScrim" hidden>
+  <div class="dialog guide-dlg" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <h3 id="guideTitle" tabindex="-1">מדריך למנחה</h3>
+    <div id="guideBody"></div>
+    <div class="acts"><button class="btn" id="guideClose">סגירה</button></div>
   </div>
 </div>
 <div class="scrim" id="modeScrim" hidden>
@@ -1655,7 +1686,7 @@ async function flush(){
       const up={pj:stripPor(pubOf(state)),savedAt:at}; if(NEED_PJ&&SEC_READY&&gIsDM()) up.json="";   /* the old all-in-one copy goes once the DM part is saved */
       await store.update(up); if(up.json==="") NEED_PJ=false; if(SEC_READY&&gIsDM()) libSyncReaders();
       setSave("נשמר במשחק, זמין לכל המחוברים אליו"); } }
-  catch(e){setSave("השמירה למשחק נכשלה, נשמר במכשיר הזה");}
+  catch(e){setSave("השמירה למשחק נכשלה, נשמר במכשיר הזה"); errReport(e,"save",String(e&&e.code||""));}
   writing=false;
 }
 function setSave(t){$("saveState").textContent=t;}
@@ -1666,7 +1697,7 @@ async function connect(){
     if(!db||!user){setSave("אין חיבור לשרת כרגע: נשמר במכשיר הזה בלבד");return;}
     const id=await user.id(); if(!id){setSave("נשמר במכשיר הזה בלבד");return;}
     dbRef=db;
-    if(EXT){ logVisit(); dmTouch(); }
+    if(EXT){ logVisit(); dmTouch(); errFlush(); }
     if(EXT&&!GAME){ setSave("לא מחובר למשחק: נשמר במכשיר הזה בלבד"); renderGame(); return; }
     const want=GAME; store=db.doc("games/"+GAME);
     const timer=setTimeout(()=>setSave("החשבון לא עונה כרגע; העבודה נשמרת במכשיר הזה"),10000);
@@ -1854,7 +1885,7 @@ function renderGame(){
   h+=`<div class="gm-row"><label for="gmCodeIn">${GAME?"מעבר למשחק אחר":"קוד משחק"}</label><input type="text" id="gmCodeIn" inputmode="numeric" maxlength="11" placeholder="12345-67890" autocomplete="off" aria-describedby="gmErr">
     <button class="btn small ${GAME?"":"primary"}" id="gmJoinBtn" ${GBUSY||!online?"disabled":""}>התחברות</button></div><p class="small" id="gmErr" role="alert" style="color:var(--bad,#b00)"></p>`;
   /* DM account */
-  h+=`</div><div class="gm-acct" data-tab="acct">`;
+  h+=`</div><div class="gm-acct" data-tab="acct"><div class="gm-row"><button class="btn small" id="gmGuide">📘 מדריך למנחה: איך מתחילים</button></div>`;
   if(!google){
     h+=`<p class="muted small">מנחים נכנסים עם חשבון Google. אחרי הכניסה אפשר ליצור משחקים, לראות את המשחקים שלך מכל מכשיר ולעבור למצב מנחה בלי סיסמה. שחקנים לא צריכים חשבון.</p>
       <div class="gm-row"><button class="btn small" id="gmGoogle" ${online?"":"disabled"}>כניסה עם Google</button></div>`;
@@ -1871,7 +1902,7 @@ function renderGame(){
     else if(Array.isArray(list)) h+=gameRows(list,admin);
   }
   h+=`<p class="muted small" style="margin-top:10px">האפליקציה סופרת כניסות לצורך ניהול בלבד.</p></div>`;
-  if(google&&admin) h+=`<div id="gmStats" data-tab="stats">${statsHTML()}</div><div id="gmDms" data-tab="dms"></div>`;
+  if(google&&admin) h+=`<div id="gmStats" data-tab="stats">${statsHTML()}</div><div id="gmDms" data-tab="dms"></div><div id="gmErrs" data-tab="errs">${errsHTML()}</div>`;
   if(online) h+=`<div id="gmLib" data-tab="lib"></div>`;
   box.innerHTML=h; bkSummary();
   const on=(id,f)=>{ const e=$(id); if(e) e.onclick=f; };
@@ -1879,7 +1910,7 @@ function renderGame(){
   on("gmLeaveBtn",gmLeave); on("gmResetBtn",gmReset); on("gmJoinBtn",()=>gmJoin($("gmCodeIn").value));
   const ci=$("gmCodeIn"); if(ci){ ci.onkeydown=e=>{ if(e.key==="Enter") gmJoin(ci.value); };
     ci.oninput=()=>{ const d=ci.value.replace(/\D/g,"").slice(0,10); const v=d.length>5?d.slice(0,5)+"-"+d.slice(5):d; if(v!==ci.value){ ci.value=v; ci.setSelectionRange(v.length,v.length); } }; }
-  on("gmGoogle",gSignIn);
+  on("gmGoogle",gSignIn); on("gmGuide",guideOpen);
   on("gmSignOut",async()=>{ visitTouch(true); try{ await EXT.signOutGoogle(); }catch(e){} GLIST=null; MYLIST=null; STATS=null; renderGame(); });
   on("gmCreateBtn",gmCreate); on("gmRefresh",gmLoadList);
   on("gmDmAdd",()=>{ const v=String($("gmDmIn").value||"").trim().toLowerCase();
@@ -1895,6 +1926,7 @@ function renderGame(){
   const sb=$("stRefresh"); if(sb) sb.onclick=statsLoad;
   if(google&&online&&(admin?GLIST:MYLIST)==null) gmLoadList();
   if(admin&&online&&STATS==null) statsLoad();
+  if(admin&&google){ errsBind(); if(online&&ERRS==null) errsLoad(); }
   if(admin&&google){ dmsPaint(); if(online&&DMS==null) dmsLoad(); }
   if(online){ libPaint(); if(google&&LIB==null) libLoad(); }
   renderHF(); renderSetTabs();
@@ -1904,11 +1936,11 @@ let SET_TAB="";
 function renderSetTabs(){
   const bar=$("setTabs"); if(!bar) return;
   const dm=MODE==="dm", admin=!!(EXT&&EXT.isAdmin&&EXT.isAdmin()&&gGoogle());
-  const tabs=[["game","משחק"],["acct","חשבון מנחה"],["hf","איורים"],...(dm?[["lib","ספרייה"]]:[]),...(admin&&dm?[["stats","כניסות"],["dms","מנחים"]]:[]),...(dm?[["backup","גיבוי"]]:[])];
+  const tabs=[["game","משחק"],["acct","חשבון מנחה"],["hf","איורים"],...(dm?[["lib","ספרייה"]]:[]),...(admin&&dm?[["stats","כניסות"],["dms","מנחים"],["errs","שגיאות"+(Array.isArray(ERRS)&&ERRS.length?` (${errGroups().length})`:"")]]:[]),...(dm?[["backup","גיבוי"]]:[])];
   if(!tabs.some(t=>t[0]===SET_TAB)) SET_TAB=tabs[0][0];
   bar.hidden=tabs.length<2;
   bar.innerHTML=tabs.map(([k,l])=>`<button type="button" role="tab" data-st="${k}" aria-selected="${k===SET_TAB}">${l}</button>`).join("");
-  bar.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{ SET_TAB=b.dataset.st; renderSetTabs(); });
+  bar.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{ SET_TAB=b.dataset.st; renderSetTabs(); if(SET_TAB==="errs"&&ERRS!=="loading") errsLoad(); });   /* the error list is fetched fresh each time it is opened */
   $("backupPanel").querySelectorAll("[data-tab]").forEach(e=>e.classList.toggle("on",e.dataset.tab===SET_TAB));
 }
 async function gSignIn(){
@@ -1965,6 +1997,21 @@ function dmsPaint(){
 
 /* ---------- anonymous visit counting ---------- */
 const DEV_ID=(()=>{ try{ let d=localStorage.getItem("sw-dev"); if(!d){ d=Math.random().toString(36).slice(2,12); localStorage.setItem("sw-dev",d); } return d; }catch(e){ return "?"; } })();
+/* ---------- error reports: every device sends what broke to errs/ (once per message per visit, at most 20), only the manager reads them (settings ← שגיאות) ---------- */
+const ERR_SENT=new Set(), ERR_Q=[]; let ERR_N=0;
+const errCtxChar=c=>{ try{ const o=JSON.parse(JSON.stringify(c)); delete o.portrait; delete o.bg; return o; }catch(e){ return null; } };
+function errReport(e,where,ctx){
+  try{ const msg=String(e&&e.message||e||"?").slice(0,500); if(/ResizeObserver loop|^Script error\.?$/.test(msg)) return;
+    const key=where+"|"+msg; if(ERR_SENT.has(key)||ERR_N>=20) return; ERR_SENT.add(key); ERR_N++;
+    let ver="?", mode="", game=""; try{ ver=APP_VERSION; }catch(x){} try{ mode=MODE; }catch(x){} try{ game=GAME||""; }catch(x){}
+    const rec={t:new Date().toISOString(),msg,where:String(where||"").slice(0,80),stack:String(e&&e.stack||"").slice(0,3000),
+      ctx:ctx==null?"":String(typeof ctx==="string"?ctx:JSON.stringify(ctx)).slice(0,6000),ver,game,mode,dev:DEV_ID,uid:"",email:"",ua:navigator.userAgent.slice(0,200),view:location.hash.slice(0,20)};
+    ERR_Q.push(rec); errFlush();
+  }catch(x){}
+}
+function errFlush(){ try{ if(!dbRef||!EXT||!EXT.uid||!EXT.uid()) return; while(ERR_Q.length){ const r=ERR_Q.shift(); r.uid=EXT.uid(); r.email=gEmail(); dbRef.collection("errs").doc().set(r).catch(()=>{}); } }catch(x){} }
+window.addEventListener("error",ev=>errReport(ev.error||ev.message,"window"));
+window.addEventListener("unhandledrejection",ev=>errReport(ev.reason,"promise"));
 let VISIT=null;
 async function logVisit(){
   if(!EXT||!dbRef||VISIT) return;
@@ -1989,6 +2036,38 @@ function visitTouch(force){
   VISIT.last=Date.now(); VISIT.ref.update({end:new Date().toISOString(),game:GAME||"",mode:MODE}).catch(()=>{ VISIT.dead=true; });
 }
 if(EXT){ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") visitTouch(false); }); setInterval(()=>{ if(document.visibilityState==="visible") visitTouch(false); },5*60000); }
+/* the manager's error list: grouped by place and message, newest first; reports older than 60 days are deleted */
+let ERRS=null;
+function errGroups(){ if(!Array.isArray(ERRS)) return []; const m=new Map();
+  for(const r of ERRS){ const k=(r.where||"")+"|"+(r.msg||""); const g=m.get(k)||{k,where:r.where||"",msg:r.msg||"",list:[]}; g.list.push(r); m.set(k,g); }
+  return [...m.values()].sort((a,b)=>String(b.list[0].t).localeCompare(String(a.list[0].t))); }
+async function errsLoad(){
+  if(!EXT||!EXT.isAdmin()||!dbRef) return; ERRS="loading"; errsPaint();
+  try{ const q=await dbRef.collection("errs").orderBy("t","desc").limit(300).get(); ERRS=q.docs.map(d=>Object.assign({id:d.id},d.data()));
+    const old=ERRS.filter(r=>Date.now()-new Date(r.t)>60*864e5); for(const r of old) dbRef.doc("errs/"+r.id).delete().catch(()=>{}); ERRS=ERRS.filter(r=>!old.includes(r)); }
+  catch(e){ console.warn(e); ERRS="error"; }
+  errsPaint(); renderSetTabs();
+}
+function errsPaint(){ const b=$("gmErrs"); if(!b) return; b.innerHTML=errsHTML(); errsBind(); }
+function errsHTML(){
+  let h=`<div class="gm-row"><span class="muted small">שגיאות שקרו אצל מי שמשתמש באפליקציה, מכל המכשירים. כל שגיאה נשלחת פעם אחת בכל כניסה.</span><button class="btn small" id="erRefresh">רענון</button>${Array.isArray(ERRS)&&ERRS.length?`<button class="btn small ghost" id="erClear">מחיקת הכול</button>`:""}</div>`;
+  if(ERRS==null||ERRS==="loading") return h+`<p class="muted small">טוען…</p>`;
+  if(ERRS==="error") return h+`<p class="small">לא הצלחתי לטעון את השגיאות. ייתכן שחוקי האבטחה ב־Firebase עוד לא עודכנו.</p>`;
+  const G=errGroups(); if(!G.length) return h+`<p class="muted small">אין שגיאות. 🎉</p>`;
+  const names=new Map((Array.isArray(GLIST)?GLIST:[]).map(g=>[g.code,g.name]));
+  return h+G.map((g,i)=>{ const r=g.list[0], devs=new Set(g.list.map(x=>x.dev)).size, vers=[...new Set(g.list.map(x=>x.ver))].join(", ");
+    return `<div class="er-g"><div class="er-h"><div><div class="er-m">${esc(g.msg)}</div>
+      <div class="muted small">${esc(g.where)} · ${g.list.length===1?"פעם אחת":g.list.length+" פעמים"} · ${devs===1?"מכשיר אחד":devs+" מכשירים"} · גרסה ${esc(vers)} · אחרונה ${esc(gmDate(r.t))}</div></div>
+      <button class="btn small ghost" data-erx="${i}">מחיקה</button></div>
+      <details><summary class="small">פרטים</summary>
+      ${g.list.slice(0,10).map(x=>`<p class="small" style="margin:6px 0 2px"><b>${esc(gmDate(x.t))}</b> · ${x.game?esc(names.get(x.game)||fmtCode(x.game)):"בלי משחק"} · ${x.mode==="dm"?"מנחה":"שחקנים"} · ${esc(x.view||"")} · ${esc(x.email||"אנונימי")} · מכשיר ${esc(String(x.dev||"").slice(0,6))}</p><p class="muted small" style="direction:ltr;text-align:left;margin:0">${esc(x.ua||"")}</p>`).join("")}
+      ${r.stack?`<pre>${esc(r.stack)}</pre>`:""}${r.ctx?`<p class="small" style="margin:6px 0 0"><b>נתונים בזמן השגיאה</b></p><pre>${esc(r.ctx)}</pre>`:""}</details></div>`; }).join("");
+}
+function errsBind(){ const b=$("gmErrs"); if(!b) return; const on=(id,f)=>{ const e=$(id); if(e) e.onclick=f; };
+  on("erRefresh",errsLoad);
+  on("erClear",()=>ask("למחוק את כל השגיאות?","הרשימה תתרוקן. שגיאות חדשות ימשיכו להגיע.","מחיקה",async()=>{ for(const r of ERRS) await dbRef.doc("errs/"+r.id).delete().catch(()=>{}); ERRS=[]; errsPaint(); renderSetTabs(); }));
+  b.querySelectorAll("[data-erx]").forEach(x=>x.onclick=async()=>{ const g=errGroups()[Number(x.dataset.erx)]; if(!g) return; for(const r of g.list) await dbRef.doc("errs/"+r.id).delete().catch(()=>{}); ERRS=ERRS.filter(r=>!g.list.includes(r)); errsPaint(); renderSetTabs(); });
+}
 async function statsLoad(){
   if(!EXT||!EXT.isAdmin()||!dbRef) return; STATS="loading"; const b=$("gmStats"); if(b) b.innerHTML=statsHTML();
   try{
@@ -2817,7 +2896,7 @@ function giftCart(){
   });
 }
 /* every part draws on its own: an error in one must not leave the others showing old data (another game's, after a switch) */
-function renderAll(){ for(const f of [renderTabs,renderPanel,renderStatus,renderCatalog,renderKits,renderCart,()=>{if(!$("copyBox").hidden)fillCopy();},renderSheet,renderAdv,renderQuest,renderMap,applyLock]){ try{ f(); }catch(e){ console.error("render",f.name,e); RENDER_ERR=String(e&&e.message||e); } } }
+function renderAll(){ for(const f of [renderTabs,renderPanel,renderStatus,renderCatalog,renderKits,renderCart,()=>{if(!$("copyBox").hidden)fillCopy();},renderSheet,renderAdv,renderQuest,renderMap,applyLock]){ try{ f(); }catch(e){ console.error("render",f.name,e); RENDER_ERR=String(e&&e.message||e); errReport(e,"render "+f.name); } } }
 let RENDER_ERR="";
 
 /* ---------- player / DM mode. Per device; the app always opens in player mode ---------- */
@@ -2840,8 +2919,48 @@ function modeDlg(title,body,acts){
 }
 let MG_OPEN=false;
 function modeClose(){ $("modeScrim").hidden=true; MG_OPEN=false; }
-function setMode(m){ MODE=m; if(m==="dm") for(const k in QBOOKS) if(QBOOKS[k]._pub) delete QBOOKS[k]; applyView(); renderAll(); renderGame(); renderSetTabs(); toast(m==="dm"?"עברת למצב מנחה":"עברת למצב שחקנים"); }
+/* ---------- guide for new DMs: steps from signing in to running an adventure; each shows where it happens. Opens by itself the first time a device enters DM mode ---------- */
+const GUIDE=[
+ {t:"נכנסים עם Google",d:"מנחים נכנסים עם חשבון Google (הגדרות ← חשבון מנחה). שחקנים לא צריכים חשבון.",done:()=>gGoogle(),go:()=>guideSet("acct","#gmGoogle,#gmSignOut","כאן נכנסים עם Google")},
+ {t:"יוצרים משחק",d:"בהגדרות ← חשבון מנחה נותנים שם ולוחצים \"יצירת משחק\". לכל משחק קוד בן 10 ספרות, והחבורה, הספר והמעקב נשמרים בו לכל המחוברים.",done:()=>!!GAME,go:()=>guideSet("acct","#gmNewName","שם למשחק, ואז \"יצירת משחק\"")},
+ {t:"מזמינים את השחקנים",d:"שולחים לשחקנים את הקוד (הגדרות ← משחק ← העתקת הקוד). הם פותחים את האתר, מקלידים את הקוד בהגדרות ← משחק ולוחצים \"התחברות\".",done:null,go:()=>guideSet("game",GAME?"#gmCopy":"#gmCodeIn",GAME?"מעתיקים את הקוד ושולחים לשחקנים":"כאן מקלידים את הקוד")},
+ {t:"מכינים דמויות",d:"\"+ דמות חדשה\" לדמות שבונים בדף הדמות, או \"דמות אקראית\" לדמות שלמה בדרגה 1 עם ציוד. כל שחקן יכול להכין את הדמות שלו מהמכשיר שלו.",done:()=>state.chars.some(c=>c.cls),go:()=>guideSpot(".ctab.add.gen","דמות שלמה בלחיצה אחת","#sheet")},
+ {t:"קונים ציוד",d:"בחנות הציוד כל דמות ממלאת סל וקונה בכסף שלה. במצב מנחה יש גם \"העברה לדמות בלי תשלום\" לפרסים ולחפצים שנמצאו.",done:()=>state.chars.some(c=>(c.inv||[]).length),go:()=>guideSpot("#buyBtn","קונים את הסל. מתחתיו: העברה בלי תשלום","#shop")},
+ {t:"בוחרים הרפתקה",d:"בהגדרות ← ספרייה יש הרפתקאות מוכנות, ואפשר להעלות הרפתקה חדשה (גם כזו שהוכנה בעזרת Claude, לפי ההוראות שם). את ההרפתקה פותחים ב\"ספר ההרפתקה\".",done:()=>!!(state.quest&&state.quest.active),go:()=>guideSet("lib","#gmLib","הרפתקאות מוכנות והעלאה של חדשה")},
+ {t:"מנהלים את ההרפתקה",d:"בספר ההרפתקה בוחרים חדר במפה או ברשימה, קוראים את התיאור ומסמנים \"ביקרו\" או \"נוקה\". מפלצות של החדר נכנסות לקרב בלחיצה, ואוצר מתחלק בין הדמויות.",done:()=>Object.values((state.quest&&state.quest.by)||{}).some(b=>Object.values((b&&b.rooms)||{}).some(r=>r&&r.st)),go:()=>guideSpot("#questPane","כאן מנהלים את החדרים","#book")},
+ {t:"מעקב הרפתקה",d:"זמן, אור, סדר הליכה, קרב, לחשים ומצבים עם משך, ונק\"ן. מה שמשתנה כאן מגיע מיד למסכים של השחקנים.",done:()=>(Number(adv().sec)||0)>0||adv().log.length>0,go:()=>guideSpot("#advLightBox","הזמן והאור: כל חדר וכל קרב מוסיפים זמן","#adv")},
+ {t:"מצב שחקנים ומצב מנחה",d:"המפסק למעלה מחליף מצב. במצב שחקנים רואים רק מה שמותר לשחקנים לראות, ובזמן הרפתקה הדמויות נעולות. טאבלט על השולחן במצב שחקנים הוא מסך טוב לכל החבורה.",done:null,go:()=>guideSpot("#modeBtn","שחקנים / מנחה")},
+ {t:"שומרים גיבוי",d:"בהגדרות ← גיבוי שומרים קובץ של כל המשחק. כדאי לפני כל הרפתקה.",done:null,go:()=>guideSet("backup","#bkSec","שמירת גיבוי של המשחק")}
+];
+const guideSeen=()=>{ try{ return !!localStorage.getItem("sw-guide"); }catch(e){ return true; } };
+function guideOpen(){ try{ localStorage.setItem("sw-guide","1"); }catch(e){}
+  const st=GUIDE.map(g=>{ try{ return g.done?!!g.done():null; }catch(e){ return null; } }), n=st.filter(x=>x===true).length, of=st.filter(x=>x!==null).length;
+  $("guideBody").innerHTML=`<p class="small">מה עושים כדי להריץ הרפתקה עם החבורה, צעד אחרי צעד. "איפה?" מראה איפה זה קורה באפליקציה.</p>
+    <div class="guide-bar" aria-hidden="true"><i style="width:${Math.round(n/Math.max(1,of)*100)}%"></i></div><p class="muted small">${n} מתוך ${of} הצעדים שאפשר לבדוק כבר בוצעו</p>
+    <ol class="guide-l">${GUIDE.map((g,i)=>`<li class="${st[i]?"ok":""}"><span class="gn" aria-hidden="true"></span><div><b>${esc(g.t)}</b>${st[i]?' <span class="muted small">(בוצע)</span>':""}<p class="small">${esc(g.d)}</p></div><button class="btn small" data-gg="${i}">איפה?</button></li>`).join("")}</ol>
+    <p class="muted small">אפשר לפתוח את המדריך שוב מכפתור ה־? למעלה (במצב מנחה) או מהגדרות ← חשבון מנחה.</p>`;
+  $("guideBody").querySelectorAll("[data-gg]").forEach(b=>b.onclick=()=>{ guideClose(); GUIDE[Number(b.dataset.gg)].go(); });
+  $("guideScrim").hidden=false; $("guideTitle").focus();
+}
+function guideClose(){ $("guideScrim").hidden=true; }
+/* points at a place in the app: moves to its screen, scrolls to it, outlines it and shows a short note for a few seconds */
+function guideSpot(sel,txt,hash){
+  if(hash==="#book"&&MODE!=="dm"){ toast("ספר ההרפתקה נפתח במצב מנחה"); return; }
+  if(hash&&location.hash!==hash){ location.hash=hash; }
+  setTimeout(()=>{ const el=sel.split(",").map(x=>document.querySelector(x)).find(x=>x&&x.offsetParent!==null); if(!el){ toast(txt); return; }
+    el.scrollIntoView({block:"center",behavior:"smooth"}); document.querySelectorAll(".spot").forEach(x=>x.classList.remove("spot")); document.querySelectorAll(".spot-tip").forEach(x=>x.remove());
+    el.classList.add("spot"); const tip=document.createElement("div"); tip.className="spot-tip"; tip.textContent=txt; document.body.appendChild(tip);
+    const place=()=>{ const r=el.getBoundingClientRect(); tip.style.top=(window.scrollY+r.bottom+8)+"px"; tip.style.left=Math.max(8,Math.min(window.scrollX+r.left,window.scrollX+innerWidth-tip.offsetWidth-8))+"px"; };
+    place(); setTimeout(place,450);
+    const done=()=>{ el.classList.remove("spot"); tip.remove(); document.removeEventListener("pointerdown",done,true); };
+    setTimeout(done,6000); setTimeout(()=>document.addEventListener("pointerdown",done,true),50);
+  },hash?350:60);
+}
+function guideSet(tab,sel,txt){ const p=$("backupPanel"); if(p.hidden){ p.hidden=false; $("backupBtn").setAttribute("aria-expanded","true"); bkSummary(); renderGame(); }
+  SET_TAB=tab; renderSetTabs(); if(tab==="lib"&&MODE!=="dm"){ toast("הספרייה נפתחת במצב מנחה"); return; } guideSpot(sel,txt); }
+function setMode(m){ MODE=m; if(m==="dm"&&!guideSeen()) setTimeout(guideOpen,500); if(m==="dm") for(const k in QBOOKS) if(QBOOKS[k]._pub) delete QBOOKS[k]; applyView(); renderAll(); renderGame(); renderSetTabs(); toast(m==="dm"?"עברת למצב מנחה":"עברת למצב שחקנים"); }
 $("modeBtn").onclick=()=>modeGame();
+$("guideBtn").onclick=guideOpen; $("guideClose").onclick=guideClose; $("guideScrim").addEventListener("click",e=>{ if(e.target.id==="guideScrim") guideClose(); });
 /* DM mode always needs a Google sign-in; in a game, the account must also be one of the game's DMs */
 function modeGame(){
   if(MODE==="dm"){ modeClose(); setMode("player"); return; }
@@ -3663,7 +3782,7 @@ function applyView(){
   let v=location.hash==="#shop"?"shop":location.hash==="#adv"?"adv":location.hash==="#book"?"book":location.hash==="#map"?"map":"sheet";  /* opens on the character sheet */
   if(MODE==="player"&&v==="book"){ v="sheet"; history.replaceState(null,"","#sheet"); }   /* the adventure book is the DM's; players get a view-only tracker */
   const app=document.querySelector(".app");
-  const safe=f=>{ try{ f(); }catch(e){ console.error("view",f.name,e); } };   /* a drawing error must not stop the switch half way */
+  const safe=f=>{ try{ f(); }catch(e){ console.error("view",f.name,e); errReport(e,"view "+f.name); } };   /* a drawing error must not stop the switch half way */
   app.classList.toggle("v-map",v==="map"); $("mapPane").hidden=v!=="map"; if(v==="map") safe(renderMap);
   app.classList.toggle("v-sheet",v==="sheet"); $("sheetPane").hidden=v!=="sheet";
   app.classList.toggle("v-adv",v==="adv"); $("advPane").hidden=v!=="adv"; $("shopbg").dataset.v=v;
@@ -4038,9 +4157,11 @@ function castRune(c,id){
 function castSpell(c,lv,s){
   const p=prepOf(c,lv,s); if(!p) return;
   const key=`${c.id}:${lv}:${s}`;
-  if(p.cast){p.cast=false; adv().lights=adv().lights.filter(L=>L.from!==key); alog(`${c.name}: ביטול הטלה של ${SPELL_BY(p.id)?SPELL_BY(p.id)[2]:"לחש"}`); return;}
-  const go=()=>{p.cast=true; alog(`${c.name} ${G(c,"הטיל","הטילה")} ${SPELL_BY(p.id)?SPELL_BY(p.id)[2]:"לחש"} (עוצמה ${lv})`);
+  if(p.cast){p.cast=false; adv().lights=adv().lights.filter(L=>L.from!==key); for(const f of adv().fx.filter(x=>x.from===key)) fxDrop(f); alog(`${c.name}: ביטול הטלה של ${SPELL_BY(p.id)?SPELL_BY(p.id)[2]:"לחש"}`); return;}
+  const go=()=>{p.cast=true; const sp=SPELL_BY(p.id), d=sp&&!SPELL_LIGHT[p.id]?spellDur(sp[4],castSrc(c).L):{k:"none"};
+    alog(`${c.name} ${G(c,"הטיל","הטילה")} ${sp?sp[2]:"לחש"} (עוצמה ${lv})${d.k==="timed"?` · משך ${fxDurTxt(d.sec)}${d.rolls.length?` (${d.rolls.join(", ")})`:""}`:d.k==="until"?" · עד הסרה":d.k==="manual"?" · משך לשיקול המנחה":""}`);
     if(SPELL_LIGHT[p.id]) addLight(c,SPELL_LIGHT[p.id],key);   /* a light spell shows up in the light tracker */
+    else if(d.k!=="none") fxAdd({kind:"spell",name:sp[2],who:c.id,by:c.id,from:key,left:d.k==="timed"?d.sec:null,manual:d.k==="manual"});   /* and one with a duration in the list of effects */
     schedule(); renderAdv();};
   const cb=adv().combat;
   if(cb&&cb.hurt&&cb.hurt[c.id]===cb.round){ ask("להטיל בכל זאת?",`${c.name} ${G(c,"ספג","ספגה")} נזק מוקדם יותר בסיבוב הזה, ולפי החוקים ${G(c,"אינו יכול","אינה יכולה")} להטיל לחש מהזיכרון עד הסיבוב הבא (ש 61).`,"הטלה בכל זאת",go); return "async"; }
@@ -4093,14 +4214,14 @@ const RELEASES=[
 const CONDS=["מופתע","מחוסר הכרה","מיוצב","משותק","ישן","מוקסם","מורעל","מפוחד","שוכב על הרצפה","בלתי נראה","מקולל"];
 const CONSUM=["arrows","lbolts","hbolts","stones","dart","javelin","dagger","handaxe","torch","oil","candle","ration","dryration","holywater","wine","garlic","aconite","spike","paper","chalk"];
 const MON_OUT={"":"בקרב",dead:"מת",fled:"ברח",subdued:"הובס / נכנע"};
-const ADV_DEF=()=>({name:"",day:1,sec:0,log:[],combat:null,lib:[],xpPool:0,party:null,lights:[],roomMin:null,roomBook:null,order:[]});
+const ADV_DEF=()=>({name:"",day:1,sec:0,log:[],combat:null,lib:[],xpPool:0,party:null,lights:[],fx:[],roomMin:null,roomBook:null,order:[]});
 function normAdv(s){
   if(!s.adv||typeof s.adv!=="object") s.adv=ADV_DEF();
   if(s.adv.sec==null&&s.adv.turn!=null) s.adv.sec=(Number(s.adv.turn)||0)*600;   /* old saves counted 10-minute turns */
   delete s.adv.turn;
   const d=ADV_DEF(); for(const k in d) if(s.adv[k]===undefined) s.adv[k]=d[k];
   if(!Array.isArray(s.history)) s.history=[];
-  if(!Array.isArray(s.adv.log)) s.adv.log=[]; if(!Array.isArray(s.adv.lib)) s.adv.lib=[]; if(!Array.isArray(s.adv.lights)) s.adv.lights=[];
+  if(!Array.isArray(s.adv.log)) s.adv.log=[]; if(!Array.isArray(s.adv.lib)) s.adv.lib=[]; if(!Array.isArray(s.adv.lights)) s.adv.lights=[]; if(!Array.isArray(s.adv.fx)) s.adv.fx=[];
   if(s.adv.combat&&!Array.isArray(s.adv.combat.mons)) s.adv.combat=null;
   for(const c of s.chars){ if(!Array.isArray(c.prep)) c.prep=[]; if(!Array.isArray(c.cond)) c.cond=[]; if(!c.used||typeof c.used!=="object") c.used={}; }
 }
@@ -4266,6 +4387,7 @@ function nextSide(){
   const cb=adv().combat; if(!cb) return;
   if(cb.side===0){cb.side=1;schedule();renderAdv();return;}
   cb.round++; cb.side=0;
+  cb.fxSec=(Number(cb.fxSec)||0)+10; const fxOut=fxTick(10); for(const m of fxOut) alog(m); if(fxOut.length) toast(fxOut.join(" · "));   /* a round is 10 seconds */
   /* a character at 0 HP or below loses 1 HP each round until stabilized, and dies at −10 (ש 64–65) */
   for(const c of partyChars()){const hp=hpOf(c); if(c.hpMax&&hp<=0&&hp>-10&&!c.cond.includes("מיוצב")){c.hp=hp-1; alog(`${c.name} מדמם: ${c.hp}${c.hp<=-10?" · "+G(c,"מת","מתה"):""}`);}}
   alog(`סיבוב ${cb.round}`);
@@ -4283,6 +4405,8 @@ function endCombat(){
   const beat=cb.mons.filter(m=>m.out), xp=beat.reduce((a,m)=>a+(Number(m.xp)||0),0);
   ask("לסיים את הקרב?",beat.length?`מפלצות שהובסו, ברחו או נכנעו: ${beat.length}. ${xp} נק״ן יתווספו לקופת הנק״ן של ההרפתקה (מ 44).`:"אף מפלצת לא הובסה, ולכן לא יתווספו נק״ן.","סיום הקרב",()=>{
     if(cb.room){const rs=roomSt(cb.room.book,cb.room.room); for(const m of beat) rs.killed[m.base]=(rs.killed[m.base]||0)+1;}  /* back to the adventure book: these stay defeated */
+    for(const f of adv().fx.filter(x=>String(x.who).startsWith("m:"))) adv().fx=adv().fx.filter(x=>x!==f);   /* the monsters' effects leave with the fight */
+    adv()._fxDone=Number(cb.fxSec)||0;
     adv().xpPool=(Number(adv().xpPool)||0)+xp; adv().combat=null; alog(`הקרב הסתיים אחרי ${cb.round} סיבובים (${durTxt(cb.round*10)})${xp?` · +${xp} נק״ן לקופה`:""}`);
     advTime(cb.round*10,"קרב",true);   /* a combat round is 10 seconds (ש, "זמן") */
     schedule(); renderAdv();});
@@ -4302,6 +4426,40 @@ const LT={
 const SPELL_LIGHT={light:"light",d_light:"light",contlight:"contlight"};
 let LT_PICK="";
 const DARKVISION=["elf","dwarf"];   /* elves and dwarves see 18 m in the dark (ש 35, 38, 58) */
+/* ---------- spells and conditions with a duration (adv.fx): they run down with the adventure clock, and with each combat round ----------
+   fx: {id, kind:"spell"|"cond"|"other", name, who: character id | "m:"+monster id | "party", by (caster), left: seconds or null (until removed), total, from (cast key), cond, manual} */
+const DUR_U=[["עשרות דקות",600],["שעתיים",7200,true],["סיבובים",10],["סיבוב",10],["תורות",600],["תור",600],["דקות",60],["דקה",60],["שעות",3600],["שעה",3600],["ימים",86400],["יום",86400],["שבוע",604800]];
+/* a spell's duration text (as in the spell lists) → seconds; dice are rolled now; "לדרגה" counts the caster's level */
+function spellDur(txt,L){
+  const alt=String(txt||"").split(/[;(,–]/)[0].split(" או ")[0].trim();
+  if(!alt||/מיידי|שאל|מגילות|עמודים|שימושים/.test(alt)) return {k:"none"};
+  if(/^(קבוע|תמידי|עד|כל עוד)/.test(alt)&&!/\d/.test(alt)) return {k:"until"};
+  if(/שיקול|ראה|מפורט|משתנה|לבחירת|השלמת/.test(alt)) return {k:"manual"};
+  const rolls=[], dice=(n,d,p)=>{ let t=0; for(let i=0;i<n;i++) t+=rollDie(d); t+=p; rolls.push(`${n}ק${d}${p?"+"+p:""}: ${t}`); return t; };
+  let x=alt.replace(/(\d+)ק(\d+)(?:\+(\d+))?/g,(_,n,d,p)=>String(dice(+n,+d,+(p||0)))).replace(/(\d+)\s*×\s*(\d+)/g,(_,a,b)=>String(a*b));
+  let sec=0;
+  for(const part of x.split("+")){ const q=part.trim(); if(!q) continue; const u=DUR_U.find(([w])=>q.includes(w)); if(!u) return {k:"manual"};
+    let n=1; if(!u[2]){ const m=q.match(/(\d+)/); if(m) n=Number(m[1]); } if(/לדרגה/.test(q)) n*=Math.max(1,L||1); sec+=n*u[1]; }
+  return sec>0?{k:"timed",sec,rolls}:{k:"manual"};
+}
+const FX_UNITS=[["r","סיבובים",10],["m","דקות",60],["h","שעות",3600],["d","ימים",86400],["u","עד הסרה",0]];
+function fxWho(f){ if(f.who==="party") return "החבורה"; if(String(f.who).startsWith("m:")){ const cb=adv().combat, m=cb&&cb.mons.find(x=>x.id===f.who.slice(2)); return m?m.name:"מפלצת"; }
+  const c=state.chars.find(x=>x.id===f.who); return c?(c.name||"בלי שם"):"?"; }
+function fxTarget(who){ if(String(who).startsWith("m:")){ const cb=adv().combat; return cb&&cb.mons.find(x=>x.id===who.slice(2)); } return state.chars.find(x=>x.id===who); }
+/* takes an effect off; a condition it put on goes too, unless another timed effect still holds it */
+function fxDrop(f){ const a=adv(); a.fx=a.fx.filter(x=>x!==f);
+  if(f.cond){ const t=fxTarget(f.who); if(t&&Array.isArray(t.cond)&&!a.fx.some(x=>x.who===f.who&&x.cond===f.cond)) t.cond=t.cond.filter(x=>x!==f.cond); } }
+function fxTick(sec){ const a=adv(), out=[]; if(!(sec>0)) return out;
+  for(const f of a.fx.slice()){ if(f.left==null) continue; f.left-=sec; if(f.left<=0){ out.push(`פג: ${f.name} (${fxWho(f)})`); fxDrop(f); } }
+  return out; }
+function fxAdd(o){ const a=adv(); const f=Object.assign({id:uid(),kind:"other",left:null,total:null},o); if(f.left!=null) f.total=f.left; a.fx.push(f);
+  if(f.cond){ const t=fxTarget(f.who); if(t&&Array.isArray(t.cond)&&!t.cond.includes(f.cond)) t.cond.push(f.cond); }
+  return f; }
+/* short durations read in combat rounds (10 seconds each), long ones in days */
+const fxDurTxt=sec=>sec<300?(Math.ceil(sec/10)===1?"סיבוב אחד":`${Math.ceil(sec/10)} סיבובים`):sec>=172800?`${Math.floor(sec/86400)} ימים${sec%86400>=3600?` ${Math.floor(sec%86400/3600)} ש׳`:""}`:durTxt(sec);
+const fxLeftTxt=f=>f.left==null?(f.manual?"משך לשיקול המנחה":"עד הסרה"):fxDurTxt(f.left);
+/* the time left on a condition, shown inside its chip */
+const fxCondT=(who,cond)=>{ const f=(adv().fx||[]).filter(x=>x.who===who&&x.cond===cond&&x.left!=null).sort((x,y)=>y.left-x.left)[0]; return f?` <span class="fxt">· ${fxLeftTxt(f)}</span>`:""; };
 const durTxt=sec=>{sec=Math.max(0,Math.round(sec)); if(sec<60) return `${sec} שנ׳`; const m=Math.round(sec/60),h=Math.floor(m/60),mm=m%60; return h?`${h} ש׳${mm?` ${mm} ד׳`:""}`:`${mm} ד׳`;};
 const clockTxt=()=>{const a=adv(), m=Math.floor((Number(a.sec)||0)/60); return `יום ${a.day} · ${Math.floor(m/60)} ש׳ ${m%60} ד׳`;};
 const lightWho=L=>{const c=state.chars.find(x=>x.id===L.who); return c?c.name||"בלי שם":"";};
@@ -4311,11 +4469,13 @@ function advTime(sec,why,quiet){
   const a=adv(); sec=Math.round(Number(sec)||0); if(sec<=0) return;
   const wasLit=a.lights.some(L=>L.lit);
   a.sec=(Number(a.sec)||0)+sec; while(a.sec>=86400){a.day=(Number(a.day)||1)+1; a.sec-=86400;}
-  const out=[];
+  const out=[], fxSec=Math.max(0,sec-(Number(a._fxDone)||0)); delete a._fxDone;   /* combat rounds already ran the effects down */
+  const fxOut=fxTick(fxSec);
   for(const L of a.lights){ if(!L.lit||L.left==null) continue; L.left-=sec; if(L.left<=0){L.left=0; L.lit=false; out.push(L);} }
   a.lights=a.lights.filter(L=>!(L.left===0&&!LT[L.kind].fuel));   /* a burnt torch or an ended spell is gone; an empty lamp stays for a refill */
   if(!quiet) alog(`עבר זמן: ${durTxt(sec)}${why?" ("+why+")":""} → ${clockTxt()}`);
   const msgs=out.map(L=>`${LT[L.kind].name} של ${lightWho(L)} ${LT[L.kind].fuel?"כבתה: נגמר השמן":LT[L.kind].spell?"פג":"כלה"}`);
+  msgs.push(...fxOut);
   if(wasLit&&!a.lights.some(L=>L.lit)){ msgs.push("אין אור דולק: החבורה בחשכה"); a.dark=true; }
   for(const m of msgs) alog(m);
   if(msgs.length) toast(msgs.join(" · "));
@@ -4340,7 +4500,7 @@ function rest(kind){
       c.used={}; (c.prep||[]).forEach(p=>p.cast=false);}
     adv().day=(Number(adv().day)||1)+1; adv().sec=0;
     /* lights are put out for the rest; timed spells have run out by morning */
-    const a=adv(), had=a.lights.some(L=>L.lit); a.lights=a.lights.filter(L=>!(LT[L.kind].spell&&L.left!=null)); a.lights.forEach(L=>{if(L.left!=null) L.lit=false;}); a.dark=false;
+    const a=adv(), had=a.lights.some(L=>L.lit); a.lights=a.lights.filter(L=>!(LT[L.kind].spell&&L.left!=null)); for(const f of a.fx.filter(x=>x.left!=null)) fxDrop(f); a.lights.forEach(L=>{if(L.left!=null) L.lit=false;}); a.dark=false;
     alog(`${kind==="night"?"מנוחת לילה":"יום מנוחה"} · יום ${adv().day}${parts.length?" · "+parts.join(", "):""}${had?" · האורות כובו":""}`); schedule(); renderAll();});
 }
 function splitXP(){
@@ -4379,7 +4539,8 @@ function pcCard(c){
   ${st==="dead"?`<p class="dn small"><b>${G(c,"מת","מתה")}</b> (‎−10 נק״פ, ש 65)</p>`:st==="down"?`<p class="dn small"><b>${G(c,"מחוסר הכרה","מחוסרת הכרה")}</b>${c.cond.includes("מיוצב")?" · "+G(c,"מיוצב","מיוצבת"):": מאבד נק״פ בכל סיבוב עד חבישה (ש 65)"}</p>`:""}
   ${c.hpMax?hpCtl("pc",c.id):`<p class="muted small">אין נק״פ מרביות. מגדירים בדף הדמות.</p>`}
   ${hurt&&isCaster(c)?`<p class="warn-t small">ספג נזק בסיבוב הזה: לא יכול להטיל לחש עד הסיבוב הבא (ש 61)</p>`:""}
-  <div class="chips">${c.cond.map(x=>`<button class="chip-c" data-act="pc-cond-rm" data-id="${c.id}" data-v="${esc(x)}" aria-label="הסרת ${esc(x)}">${esc(x)}${MODE==="dm"?" ✕":""}</button>`).join("")}
+  <div class="chips">${c.cond.map(x=>`<button class="chip-c" data-act="pc-cond-rm" data-id="${c.id}" data-v="${esc(x)}" aria-label="הסרת ${esc(x)}">${esc(x)}${fxCondT(c.id,x)}${MODE==="dm"?" ✕":""}</button>`).join("")}
+    ${(adv().fx||[]).filter(f=>!f.cond&&(f.who===c.id||f.who==="party")).map(f=>`<span class="fxchip" title="${esc(f.name)}">${f.kind==="spell"?"✨":"⏳"} ${esc(f.name)} <span class="fxt">· ${fxLeftTxt(f)}</span></span>`).join("")}
     <select data-ch="pc-cond-add" data-id="${c.id}" aria-label="הוספת מצב"><option value="">+ מצב</option>${CONDS.filter(x=>!c.cond.includes(x)).map(x=>`<option>${x}</option>`).join("")}</select></div>
   ${PROG[c.cls]&&PROG[c.cls].tattoos?runeHTML(c):sl.some(n=>n>0)?prepHTML(c,sl):""}
   ${cons.length?`<div class="cons">${cons.map(([id,n])=>`<span class="cn"><span>${esc(BY[id].uname||BY[id].name)}</span><button class="mini" data-act="use" data-id="${c.id}" data-ref="${id}" aria-label="שימוש: ${esc(BY[id].name)}">−</button><b class="num">${n}</b><button class="mini" data-act="unuse" data-id="${c.id}" data-ref="${id}" aria-label="עוד: ${esc(BY[id].name)}">+</button></span>`).join("")}</div>`:""}
@@ -4396,7 +4557,7 @@ function monRow(mo,cb){
    <select data-ch="mon-out" data-id="${mo.id}" aria-label="מצב ${esc(mo.name)}">${Object.entries(MON_OUT).map(([k,v])=>`<option value="${k}"${mo.out===k?" selected":""}>${v}</option>`).join("")}</select>
    ${mo.out?"":`<div class="crow-acts">${hpCtl("m",mo.id)} ${attacks.map((a,i)=>`<button class="btn small" data-act="m-atk" data-id="${mo.id}" data-i="${i}">⚔ ${esc(a.label)} <small>ק20${atk?"+"+atk:""} · ${a.dice}</small></button>`).join("")}</div>`}
    <div class="meta">${[mo.hd?`קב״פ ${esc(mo.hd)}`:"",mo.atk?esc(mo.atk):"",mo.save?`הצלה ${esc(mo.save)}`:"",mo.move?`תנועה ${esc(mo.move)}`:"",mo.special?esc(mo.special):"",mo.xp?`${mo.xp} נק״ן`:"",mo.how?`נק״פ ${esc(mo.how)}`:""].filter(Boolean).join(" · ")}${hd&&hd.interp?' <span class="tag interp">½ קב״פ: נק״פ 1ק4 לפי פירוש</span>':""}</div>
-   ${mo.cond.length||!mo.out?`<div class="chips">${mo.cond.map(x=>`<button class="chip-c" data-act="m-cond-rm" data-id="${mo.id}" data-v="${esc(x)}">${esc(x)} ✕</button>`).join("")}${mo.out?"":`<select data-ch="m-cond-add" data-id="${mo.id}" aria-label="הוספת מצב"><option value="">+ מצב</option>${CONDS.filter(x=>!mo.cond.includes(x)).map(x=>`<option>${x}</option>`).join("")}</select>`}</div>`:""}
+   ${mo.cond.length||!mo.out?`<div class="chips">${mo.cond.map(x=>`<button class="chip-c" data-act="m-cond-rm" data-id="${mo.id}" data-v="${esc(x)}">${esc(x)}${fxCondT("m:"+mo.id,x)} ✕</button>`).join("")}${(adv().fx||[]).filter(f=>!f.cond&&f.who==="m:"+mo.id).map(f=>`<span class="fxchip">${f.kind==="spell"?"✨":"⏳"} ${esc(f.name)} <span class="fxt">· ${fxLeftTxt(f)}</span></span>`).join("")}${mo.out?"":`<select data-ch="m-cond-add" data-id="${mo.id}" aria-label="הוספת מצב"><option value="">+ מצב</option>${CONDS.filter(x=>!mo.cond.includes(x)).map(x=>`<option>${x}</option>`).join("")}</select>`}</div>`:""}
   </div>`;
 }
 function combatHTML(){
@@ -4445,6 +4606,28 @@ function hpTag(c){ if(!c.hpMax) return ` <span class="hpt">—</span>`; const hp
 function lightChip(){ const lit=adv().lights.filter(L=>L.lit); if(!lit.length) return adv().dark?`<span class="ltchip dark" title="אין אור דולק">🌑 חשכה</span>`:"";
   const t=lit.filter(L=>L.left!=null).sort((x,y)=>x.left-y.left)[0];
   return t?`<span class="ltchip${t.left<=600?" low":""}" title="${esc(LT[t.kind].name+" של "+lightWho(t))}">${LT[t.kind].icon} ${durTxt(t.left)}</span>`:`<span class="ltchip">☀</span>`; }
+/* the effects box: what is running, on whom and for how long; the DM adds a timed condition or effect at the bottom */
+function fxHTML(){
+  const a=adv(), cb=a.combat, PL=MODE==="player", pcs=partyChars();
+  const mons=cb?(PL?(cb.mons||[]).filter(m=>!(m.cond||[]).includes("בלתי נראה")):cb.mons.filter(m=>!m.out)):[];
+  const visible=f=>!String(f.who).startsWith("m:")||mons.some(m=>"m:"+m.id===f.who);
+  const whoOpts=sel=>[...pcs.map(c=>[c.id,c.name||"בלי שם"]),["party","החבורה"],...mons.map(m=>["m:"+m.id,m.name])].map(([v,l])=>`<option value="${esc(v)}"${v===sel?" selected":""}>${esc(l)}</option>`).join("");
+  const rows=a.fx.filter(visible).map(f=>{ const pct=f.total?Math.max(0,f.left/f.total*100):100, low=f.left!=null&&f.left<=60, by=f.by&&f.by!==f.who?state.chars.find(x=>x.id===f.by):null;
+    return `<div class="fx${low?" low":""}"><div class="lt-h"><span>${f.kind==="spell"?"✨":f.cond?"⚠":"⏳"} <b>${esc(f.name)}</b> <span class="muted small">${PL?`על ${esc(fxWho(f))}`:""}${by?` · של ${esc(by.name)}`:""}</span></span>
+      <span class="small num">${f.left!=null?"נותרו ":""}${fxLeftTxt(f)}</span></div>
+      ${f.total?`<div class="hpbar${low?" low":""}"><i style="width:${pct}%"></i></div>`:""}
+      ${PL?"":`<div class="lt-a"><label class="small">על <select data-ch="fx-who" data-id="${f.id}" aria-label="על מי">${whoOpts(f.who)}</select></label>
+        <span class="hpctl"><input type="number" min="1" data-in="fx:${f.id}" aria-label="משך חדש" placeholder="${f.left==null?"משך":"שינוי"}"><select data-fxu="${f.id}" aria-label="יחידה">${FX_UNITS.slice(0,4).map(([k,l])=>`<option value="${k}"${k===(f.left!=null&&f.left<600?"r":"m")?" selected":""}>${l}</option>`).join("")}</select><button class="btn small" data-act="fx-set" data-id="${f.id}">קביעה</button></span>
+        <button class="btn small ghost" data-act="fx-rm" data-id="${f.id}" aria-label="סיום ${esc(f.name)}">סיום ✕</button></div>`}</div>`; }).join("");
+  if(PL) return rows||`<p class="muted small">אין לחשים או מצבים עם משך.</p>`;
+  return (rows||`<p class="muted small">אין לחשים או מצבים עם משך. לחש עם משך שמוטל ממסך החבורה נכנס לכאן לבד, והזמן שלו יורד עם השעון ועם סיבובי הקרב.</p>`)+
+    `<div class="fx-add"><select id="fxWho" aria-label="על מי">${whoOpts(pcs[0]&&pcs[0].id)}</select>
+      <select id="fxWhat" aria-label="מה"><option value="">מצב או השפעה…</option>${CONDS.map(x=>`<option>${x}</option>`).join("")}<option value="*">אחר (שם חופשי)</option></select>
+      <input type="text" id="fxName" placeholder="שם ההשפעה" aria-label="שם ההשפעה" hidden>
+      <input type="number" id="fxN" min="1" placeholder="כמה" aria-label="משך"><select id="fxU" aria-label="יחידה">${FX_UNITS.map(([k,l])=>`<option value="${k}"${k==="r"?" selected":""}>${l}</option>`).join("")}</select>
+      <button class="btn small" data-act="fx-add">הוספה</button></div>
+      <p class="muted small">סיבוב קרב = 10 שניות. בסוף המשך המצב יורד מהדמות או מהמפלצת, ונרשמת שורה ביומן.</p>`;
+}
 function lightHTML(){
   const a=adv(), pcs=partyChars(), best=lightBest();
   const dv=pcs.filter(c=>DARKVISION.includes(c.cls)).map(c=>c.name||"בלי שם");
@@ -4579,13 +4762,14 @@ function renderAdv(){
   $("advName").readOnly=PL; $("advMarchNote").textContent=PL?"הראשון ברשימה הולך בראש. 🔥 = מחזיק אור. את הסדר קובעת המנחה.":"הראשון ברשימה הולך בראש. גוררים שורה או לוחצים על החצים. 🔥 = מחזיק אור.";
   $("advRoomBtn").hidden=!a.roomMin; if(a.roomMin) $("advRoomBtn").title=`חדר חדש: ${a.roomMin} דקות`;
   $("advLight").innerHTML=lightHTML();
+  try{ $("advFx").innerHTML=fxHTML(); }catch(e){ console.error("fx",e); errReport(e,"fxHTML",{fx:a.fx}); }
   $("advMarch").innerHTML=marchHTML();
   if(LT_PICK&&$("ltPick")&&[...$("ltPick").options].some(o=>o.value===LT_PICK)) $("ltPick").value=LT_PICK;
   if(PL) $("advParty").innerHTML=pcs.map(c=>`<span class="chip pchip" aria-pressed="true">${esc(c.name||"בלי שם")}${hpTag(c)}</span>`).join("")||'<span class="muted small">אין משתתפים</span>';
   else $("advParty").innerHTML=state.chars.map(c=>{const on=pcs.includes(c);return `<button class="chip pchip" aria-pressed="${on}" data-act="party" data-id="${c.id}" title="${on?"משתתף · לחיצה מוציאה מההרפתקה":"לא משתתף · לחיצה מצרפת"}">${esc(c.name||"בלי שם")}${on?hpTag(c):""}</button>`;}).join("");
-  try{ renderMbAdv(); }catch(e){ console.error("mini bar",e); }
+  try{ renderMbAdv(); }catch(e){ console.error("mini bar",e); errReport(e,"renderMbAdv",{chars:pcs.map(errCtxChar),adv:Object.assign({},a,{log:undefined})}); }
   /* one card that fails to draw must not leave the cards of another game on the screen */
-  $("advCards").innerHTML=pcs.length?pcs.map(c=>{ try{ return pcCard(c); }catch(e){ console.error("card",c&&c.name,e); return `<article class="pc"><b class="pc-n">${esc(c.name||"בלי שם")}</b><p class="warn-t small">הכרטיס לא הוצג בגלל שגיאה: ${esc(String(e&&e.message||e))}</p></article>`; } }).join(""):'<p class="muted">בחרו מי משתתף בהרפתקה.</p>';
+  $("advCards").innerHTML=pcs.length?pcs.map(c=>{ try{ return pcCard(c); }catch(e){ console.error("card",c&&c.name,e); errReport(e,"pcCard",{char:errCtxChar(c),combat:a.combat,lights:a.lights}); return `<article class="pc"><b class="pc-n">${esc(c.name||"בלי שם")}</b><p class="warn-t small">הכרטיס לא הוצג בגלל שגיאה: ${esc(String(e&&e.message||e))}</p></article>`; } }).join(""):'<p class="muted">בחרו מי משתתף בהרפתקה.</p>';
   $("advXP").textContent=(Number(a.xpPool)||0).toLocaleString("he-IL");
   $("advEnd").hidden=!a.ending; if(a.ending) $("advEnd").innerHTML=endHTML();
   $("advEndBtn").hidden=!!a.ending;
@@ -4632,8 +4816,14 @@ function advInit(){
     switch(act){
       case "pc-dmg": case "pc-heal": {const n=Math.abs(Math.round(near));if(!n||!ch)return;changePC(ch,act==="pc-dmg"?-n:n);break;}
       case "m-dmg": case "m-heal": {const n=Math.abs(Math.round(near));if(!n||!mo)return;changeMon(mo,act==="m-dmg"?-n:n);break;}
-      case "pc-cond-rm": ch.cond=ch.cond.filter(x=>x!==b.dataset.v); alog(`${ch.name}: כבר לא ${b.dataset.v}`); break;
-      case "m-cond-rm": mo.cond=mo.cond.filter(x=>x!==b.dataset.v); break;
+      case "pc-cond-rm": ch.cond=ch.cond.filter(x=>x!==b.dataset.v); a.fx=a.fx.filter(f=>!(f.who===ch.id&&f.cond===b.dataset.v)); alog(`${ch.name}: כבר לא ${b.dataset.v}`); break;
+      case "fx-rm": {const f=a.fx.find(x=>x.id===id); if(!f) return; fxDrop(f); alog(`הסתיים: ${f.name} (${fxWho(f)})`); break;}
+      case "fx-set": {const f=a.fx.find(x=>x.id===id); const n=Math.round(near); if(!f||!(n>0)) return; const u=FX_UNITS.find(x=>x[0]===(pane.querySelector(`[data-fxu="${id}"]`)||{}).value)||FX_UNITS[1];
+        f.left=n*u[2]; f.total=f.left; f.manual=false; alog(`${f.name} (${fxWho(f)}): משך ${fxLeftTxt(f)}`); break;}
+      case "fx-add": {const who=$("fxWho").value, what=$("fxWhat").value, nm=what==="*"?$("fxName").value.trim():what; if(!who||!nm){ toast("בוחרים על מי ומה"); return; }
+        const u=FX_UNITS.find(x=>x[0]===$("fxU").value)||FX_UNITS[0], n=Math.round(Number($("fxN").value)||0); if(u[2]&&!(n>0)){ toast("כמה זמן? (או \"עד הסרה\")"); return; }
+        const f=fxAdd({kind:what==="*"?"other":"cond",name:nm,who,cond:what!=="*"&&who!=="party"?nm:null,left:u[2]?n*u[2]:null}); alog(`${fxWho(f)}: ${nm} · ${fxLeftTxt(f)}`); break;}
+      case "m-cond-rm": mo.cond=mo.cond.filter(x=>x!==b.dataset.v); a.fx=a.fx.filter(f=>!(f.who==="m:"+mo.id&&f.cond===b.dataset.v)); break;
       case "cast": { if(castSpell(ch,Number(b.dataset.lv),Number(b.dataset.s))==="async") return; break;}
       case "rune": castRune(ch,b.dataset.sp); return;
       case "slot": {const lv=b.dataset.lv,k=Number(b.dataset.k),u=Number(ch.used[lv])||0; ch.used[lv]=k<u?k:k+1; if(k>=u) alog(`${ch.name} הטיל לחש מעוצמה ${lv}`); break;}
@@ -4690,11 +4880,13 @@ function advInit(){
   pane.addEventListener("drop",e=>{const li=e.target.closest&&e.target.closest(".march li[data-mid]"); if(!li||!dragId) return; e.preventDefault();
     const to=marchOrder().findIndex(c=>c.id===li.dataset.mid); if(li.dataset.mid!==dragId) marchMove(dragId,to); dragId=null; schedule(); renderAdv(); renderQuest();});
   pane.addEventListener("change",e=>{
+    if(e.target.id==="fxWhat"){ $("fxName").hidden=e.target.value!=="*"; if(e.target.value==="*") $("fxName").focus(); return; }
     const t=e.target, k=t.dataset.ch; if(!k) return;
     const a=adv(), cb=a.combat, id=t.dataset.id, ch=state.chars.find(c=>c.id===id), mo=cb&&cb.mons.find(m=>m.id===id);
     if(k==="pc-cond-add"&&t.value){ch.cond.push(t.value); alog(`${ch.name}: ${t.value}`);}
     else if(k==="m-cond-add"&&t.value){mo.cond.push(t.value); alog(`${mo.name}: ${t.value}`);}
     else if(k==="mon-out"){mo.out=t.value; alog(`${mo.name}: ${MON_OUT[t.value]}`);}
+    else if(k==="fx-who"){const f=a.fx.find(x=>x.id===id); if(!f) return; const had=f.cond; if(had) fxDrop(f); f.who=t.value; if(had){ f.cond=t.value==="party"?null:had; a.fx.push(f); const tg=fxTarget(f.who); if(f.cond&&tg&&!tg.cond.includes(f.cond)) tg.cond.push(f.cond); }}
     else if(k==="roommin"){a.roomMin=Number(t.value)||null; toast(a.roomMin?`כל חדר חדש: ${a.roomMin} דקות`:"זמן החדרים ידני");}
     else if(k==="prep"){const lv=Number(t.dataset.lv),sl=Number(t.dataset.s); ch.prep=(ch.prep||[]).filter(p=>!(p.lv===lv&&p.s===sl)); if(t.value) ch.prep.push({lv,s:sl,id:t.value,cast:false});}
     else return;
@@ -5261,7 +5453,7 @@ document.addEventListener("keydown",e=>{
 document.addEventListener("keydown",e=>{
   if(e.key!=="Escape"||e.defaultPrevented||e.isComposing) return;
   const open=id=>{ const x=$(id); return !!(x&&!x.hidden); };
-  const stops=[["scrim",()=>closeDlg()],["lvScrim",()=>closeLevelUp()],["porView",()=>porZoomClose()],["porScrim",()=>porClose()],["prScrim",()=>prClose()],["rollScrim",()=>rollClose()],["genScrim",()=>genClose()],["modeScrim",()=>modeClose()],["meEd",()=>meEsc()],
+  const stops=[["scrim",()=>closeDlg()],["lvScrim",()=>closeLevelUp()],["porView",()=>porZoomClose()],["porScrim",()=>porClose()],["prScrim",()=>prClose()],["rollScrim",()=>rollClose()],["guideScrim",()=>guideClose()],["genScrim",()=>genClose()],["modeScrim",()=>modeClose()],["meEd",()=>meEsc()],
     ["bkEd",()=>{ if(ED&&ED.edit){ ask("לצאת בלי לשמור?","השינויים שלא נשמרו בטופס יאבדו.","יציאה",()=>{ if(ED.mode==="run") edClose(); else { ED.edit=false; edRender(); } }); } else edClose(); }],
     ["relPanel",()=>{ $("relPanel").hidden=true; $("verBtn").focus(); }],
     ["backupPanel",()=>{ $("backupPanel").hidden=true; $("backupBtn").setAttribute("aria-expanded","false"); $("backupBtn").focus(); }]];
