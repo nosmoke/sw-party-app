@@ -1,12 +1,16 @@
 /* Firebase behind the app's storage calls: anonymous sign-in for everyone, Google sign-in for the manager */
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInAnonymously,GoogleAuthProvider,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeAppCheck,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 import {initializeFirestore,doc,collection,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const X=window.SW_EXT, CFG=window.SW_FB||{};
 const fail=()=>{ if(!X.ready){ X.failed=true; X._res(null); } };
 try{
-  const app=initializeApp(CFG.config), auth=getAuth(app);
+  const app=initializeApp(CFG.config);
+  /* App Check: proves to Firebase that requests come from this site (reCAPTCHA Enterprise, invisible). Off until a site key is set in config.js */
+  if(CFG.appCheck){ try{ initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(CFG.appCheck),isTokenAutoRefreshEnabled:true}); }catch(e){ console.warn("App Check",e); } }
+  const auth=getAuth(app);
   const fs=initializeFirestore(app,{ignoreUndefinedProperties:true});
   const ADMIN=String(CFG.admin||"").toLowerCase();
   const wrapSnap=s=>({id:s.id,exists:s.exists(),data:()=>s.exists()?s.data():undefined,metadata:{fromCache:s.metadata.fromCache,hasPendingWrites:s.metadata.hasPendingWrites}});
