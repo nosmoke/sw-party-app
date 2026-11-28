@@ -1506,7 +1506,8 @@ function speed(wtKg,carry){
 /* ---------- state ---------- */
 const uid=()=>Math.random().toString(36).slice(2,10);
 const SHEET_DEF={dex:10,con:10,int:10,wis:10,cha:10,level:1,xp:0,align:"",hp:null,hpMax:null,langs:"",langSel:[],notes:"",bg:"",player:"",age:"",sex:"",locked:false,hspec:""};
-function newChar(name){return Object.assign({id:uid(),name:name||"דמות חדשה",cls:"",money:100,str:10,limit:null,cart:[],inv:[],spent:0,gain:0},SHEET_DEF,{book:[]});}
+/* a new character carries everything the tracker reads (conditions, prepared spells, used powers) from the start, not only after the next load */
+function newChar(name){return Object.assign({id:uid(),name:name||"דמות חדשה",cls:"",money:100,str:10,limit:null,cart:[],inv:[],spent:0,gain:0},SHEET_DEF,{book:[],cond:[],prep:[],used:{}});}
 let state={current:null,chars:[]};
 let saveTimer=null, store=null, dirty=false, writing=false, lastSaved=null, unsub=null, dbRef=null;
 /* portraits are kept in their own documents (games/<code>/por/<character id>), not inside the party document,
@@ -4742,6 +4743,7 @@ function endArchive(){
 }
 function renderAdv(){
   const pane=$("advPane"); if(!pane||pane.hidden) return;
+  for(const c of state.chars){ if(!Array.isArray(c.cond)) c.cond=[]; if(!Array.isArray(c.prep)) c.prep=[]; if(!c.used||typeof c.used!=="object") c.used={}; }
   const a=adv(), pcs=partyChars();
   if(document.activeElement!==$("advName")) $("advName").value=a.name||"";
   $("advTime").innerHTML=`${clockTxt()} ${lightChip()}`;
