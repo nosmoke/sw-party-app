@@ -3662,12 +3662,13 @@ function applyView(){
   let v=location.hash==="#shop"?"shop":location.hash==="#adv"?"adv":location.hash==="#book"?"book":location.hash==="#map"?"map":"sheet";  /* opens on the character sheet */
   if(MODE==="player"&&v==="book"){ v="sheet"; history.replaceState(null,"","#sheet"); }   /* the adventure book is the DM's; players get a view-only tracker */
   const app=document.querySelector(".app");
-  app.classList.toggle("v-map",v==="map"); $("mapPane").hidden=v!=="map"; if(v==="map") renderMap();
+  const safe=f=>{ try{ f(); }catch(e){ console.error("view",f.name,e); } };   /* a drawing error must not stop the switch half way */
+  app.classList.toggle("v-map",v==="map"); $("mapPane").hidden=v!=="map"; if(v==="map") safe(renderMap);
   app.classList.toggle("v-sheet",v==="sheet"); $("sheetPane").hidden=v!=="sheet";
   app.classList.toggle("v-adv",v==="adv"); $("advPane").hidden=v!=="adv"; $("shopbg").dataset.v=v;
-  app.classList.toggle("v-book",v==="book"); $("questPane").hidden=v!=="book"; if(v==="book") renderQuest(); if(v==="adv") renderAdv();
+  app.classList.toggle("v-book",v==="book"); $("questPane").hidden=v!=="book"; if(v==="book") safe(renderQuest); if(v==="adv") safe(renderAdv);
   document.querySelectorAll(".views a").forEach(a=>a.setAttribute("aria-current",String(a.dataset.v===v)));
-  renderStatus(); if(v==="sheet") sheetFill();
+  safe(renderStatus); if(v==="sheet") safe(sheetFill);
   syncStatusH();
 }
 
