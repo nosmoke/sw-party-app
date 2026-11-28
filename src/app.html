@@ -1917,9 +1917,10 @@ function renderGame(){
   box.querySelectorAll("[data-gd]").forEach(b=>b.onclick=()=>{ const l=admin?GLIST:MYLIST; const g=(Array.isArray(l)?l:[]).find(x=>x.code===b.dataset.gd); gmDelete(b.dataset.gd,g&&g.name); });
   const sb=$("stRefresh"); if(sb) sb.onclick=statsLoad;
   if(google&&online&&(admin?GLIST:MYLIST)==null) gmLoadList();
-  if(admin&&online&&STATS==null) statsLoad();
-  if(admin&&google){ errsBind(); if(online&&ERRS==null) errsLoad(); }
-  if(admin&&google){ dmsPaint(); if(online&&DMS==null) dmsLoad(); }
+  /* the manager's lists are read when their tab is opened, not with every opening of the settings (each document is a read) */
+  if(admin&&online&&STATS==null&&SET_TAB==="stats") statsLoad();
+  if(admin&&google){ errsBind(); if(online&&ERRS==null) errsLoad(SET_TAB==="errs"?300:30); }
+  if(admin&&google){ dmsPaint(); if(online&&DMS==null&&SET_TAB==="dms") dmsLoad(); }
   if(online){ libPaint(); if(google&&LIB==null) libLoad(); }
   renderHF(); renderSetTabs();
 }
@@ -1932,7 +1933,8 @@ function renderSetTabs(){
   if(!tabs.some(t=>t[0]===SET_TAB)) SET_TAB=tabs[0][0];
   bar.hidden=tabs.length<2;
   bar.innerHTML=tabs.map(([k,l])=>`<button type="button" role="tab" data-st="${k}" aria-selected="${k===SET_TAB}">${l}</button>`).join("");
-  bar.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{ SET_TAB=b.dataset.st; renderSetTabs(); if(SET_TAB==="errs"&&ERRS!=="loading") errsLoad(); });   /* the error list is fetched fresh each time it is opened */
+  bar.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{ SET_TAB=b.dataset.st; renderSetTabs(); if(SET_TAB==="errs"&&ERRS!=="loading") errsLoad(300);
+    if(SET_TAB==="stats"&&STATS==null) statsLoad(); if(SET_TAB==="dms"&&DMS==null) dmsLoad(); });   /* the error list is fetched fresh each time it is opened */
   $("backupPanel").querySelectorAll("[data-tab]").forEach(e=>e.classList.toggle("on",e.dataset.tab===SET_TAB));
 }
 async function gSignIn(){
@@ -2033,9 +2035,9 @@ let ERRS=null;
 function errGroups(){ if(!Array.isArray(ERRS)) return []; const m=new Map();
   for(const r of ERRS){ const k=(r.where||"")+"|"+(r.msg||""); const g=m.get(k)||{k,where:r.where||"",msg:r.msg||"",list:[]}; g.list.push(r); m.set(k,g); }
   return [...m.values()].sort((a,b)=>String(b.list[0].t).localeCompare(String(a.list[0].t))); }
-async function errsLoad(){
+async function errsLoad(n){
   if(!EXT||!EXT.isAdmin()||!dbRef) return; ERRS="loading"; errsPaint();
-  try{ const q=await dbRef.collection("errs").orderBy("t","desc").limit(300).get(); ERRS=q.docs.map(d=>Object.assign({id:d.id},d.data()));
+  try{ const q=await dbRef.collection("errs").orderBy("t","desc").limit(n||300).get(); ERRS=q.docs.map(d=>Object.assign({id:d.id},d.data()));
     const old=ERRS.filter(r=>Date.now()-new Date(r.t)>60*864e5); for(const r of old) dbRef.doc("errs/"+r.id).delete().catch(()=>{}); ERRS=ERRS.filter(r=>!old.includes(r)); }
   catch(e){ console.warn(e); ERRS="error"; }
   errsPaint(); renderSetTabs();
@@ -2060,21 +2062,36 @@ function errsBind(){ const b=$("gmErrs"); if(!b) return; const on=(id,f)=>{ cons
   on("erClear",()=>ask("למחוק את כל השגיאות?","הרשימה תתרוקן. שגיאות חדשות ימשיכו להגיע.","מחיקה",async()=>{ for(const r of ERRS) await dbRef.doc("errs/"+r.id).delete().catch(()=>{}); ERRS=[]; errsPaint(); renderSetTabs(); }));
   b.querySelectorAll("[data-erx]").forEach(x=>x.onclick=async()=>{ const g=errGroups()[Number(x.dataset.erx)]; if(!g) return; for(const r of g.list) await dbRef.doc("errs/"+r.id).delete().catch(()=>{}); ERRS=ERRS.filter(r=>!g.list.includes(r)); errsPaint(); renderSetTabs(); });
 }
+/* the visits are kept on this device: a refresh reads only the visits that changed since the last one (with a 30-minute overlap for
+   devices whose clock is off), and everything again once a day. Every document read is a Firestore read, so this keeps refreshing cheap */
+const ST_KEY="sw-stats-cache"; let STATS_READ=null;
 async function statsLoad(){
   if(!EXT||!EXT.isAdmin()||!dbRef) return; STATS="loading"; const b=$("gmStats"); if(b) b.innerHTML=statsHTML();
   try{
-    const since=new Date(Date.now()-30*864e5).toISOString();
-    const q=await dbRef.collection("visits").where("t",">=",since).orderBy("t","desc").limit(2000).get();
-    const all=q.docs.map(d=>Object.assign({id:d.id},d.data())), cont=new Set(all.map(v=>v.prev).filter(Boolean));
+    const now=Date.now(), since=new Date(now-30*864e5).toISOString(), day=new Date(now).toLocaleDateString("en-CA");
+    let C=null; try{ C=JSON.parse(localStorage.getItem(ST_KEY)||"null"); }catch(e){}
+    if(!C||C.uid!==EXT.uid()||!C.at||!C.docs||C.day!==day) C={uid:EXT.uid(),at:null,docs:{},day};
+    const q=C.at?await dbRef.collection("visits").where("end",">=",C.at).orderBy("end","desc").limit(2000).get()
+               :await dbRef.collection("visits").where("t",">=",since).orderBy("t","desc").limit(2000).get();
+    for(const d of q.docs) C.docs[d.id]=d.data();
+    for(const [k,v] of Object.entries(C.docs)) if(!v||!v.t||v.t<since) delete C.docs[k];
+    STATS_READ={n:q.docs.length,full:!C.at,at:now};
+    C.at=new Date(now-30*60000).toISOString();
+    try{ localStorage.setItem(ST_KEY,JSON.stringify(C)); }catch(e){}
+    const all=Object.entries(C.docs).map(([id,v])=>Object.assign({id},v)).sort((x,y)=>String(y.t).localeCompare(String(x.t))), cont=new Set(all.map(v=>v.prev).filter(Boolean));
     STATS=all.filter(v=>!cont.has(v.id));
-    /* tidy: visits older than 90 days are deleted, a few hundred at a time */
-    const old=await dbRef.collection("visits").where("t","<",new Date(Date.now()-90*864e5).toISOString()).limit(300).get();
-    for(const d of old.docs) dbRef.doc("visits/"+d.id).delete().catch(()=>{});
+    /* tidy, once a day on this device: visits older than 90 days are deleted, a few hundred at a time */
+    let cleaned=""; try{ cleaned=localStorage.getItem("sw-stats-clean")||""; }catch(e){}
+    if(cleaned!==day){ try{ localStorage.setItem("sw-stats-clean",day); }catch(e){}
+      const old=await dbRef.collection("visits").where("t","<",new Date(now-90*864e5).toISOString()).limit(300).get();
+      for(const d of old.docs) dbRef.doc("visits/"+d.id).delete().catch(()=>{}); }
   }catch(e){ console.warn(e); STATS="error"; }
   const b2=$("gmStats"); if(b2){ b2.innerHTML=statsHTML(); const r=$("stRefresh"); if(r) r.onclick=statsLoad; }
 }
 function statsHTML(){
-  let h=`<div class="gm-row"><span class="muted small">30 הימים האחרונים</span><button class="btn small" id="stRefresh">רענון</button></div>`;
+  const R=EXT&&EXT.reads?EXT.reads():null, RT=R?Object.values(R).reduce((a,b)=>a+b,0):0;
+  let h=`<div class="gm-row"><span class="muted small">30 הימים האחרונים</span><button class="btn small" id="stRefresh">רענון</button>${STATS_READ?`<span class="muted small">הרענון האחרון קרא ${STATS_READ.n} ${STATS_READ.full?"(טעינה מלאה, פעם ביום)":"(רק מה שהשתנה)"}</span>`:""}</div>
+    ${R?`<details class="small" style="margin:4px 0"><summary>קריאות מהשרת במכשיר הזה מאז שהדף נפתח: <b class="num">${RT.toLocaleString("he-IL")}</b></summary><p class="muted small" style="margin:4px 0">${Object.entries(R).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${esc(k)}: ${n}`).join(" · ")}</p><p class="muted small" style="margin:0">לא כולל קריאות שחוקי האבטחה עושים בשרת. המכסה החינמית: 50,000 ביום לכל המכשירים יחד.</p></details>`:""}`;
   if(STATS==null||STATS==="loading") return h+`<p class="muted small">טוען…</p>`;
   if(STATS==="error") return h+`<p class="small">לא הצלחתי לטעון את הנתונים.</p>`;
   const V=STATS, now=Date.now(), day=864e5, dkey=t=>new Date(t).toLocaleDateString("en-CA");
@@ -5525,11 +5542,16 @@ async function qLoadIndex(){
   QINDEX=list; return QINDEX;
 }
 /* the pictures of a library book are stored apart; "img:p0" / "img:d1" inside the book point to them */
+/* book pictures are also kept on the device (IndexedDB), tagged with the book's savedAt: a picture is read from the server again only after the book changed */
+const IDB=(()=>{ let P=null; const open=()=>P||(P=new Promise((res,rej)=>{ try{ const r=indexedDB.open("sw-app",1); r.onupgradeneeded=()=>r.result.createObjectStore("img"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }));
+  const tx=(mode,f)=>open().then(db=>new Promise((res,rej)=>{ const t=db.transaction("img",mode), q=f(t.objectStore("img")); t.oncomplete=()=>res(q&&q.result); t.onerror=()=>rej(t.error); }));
+  return {get:k=>tx("readonly",st=>st.get(k)).catch(()=>null),put:(k,v)=>tx("readwrite",st=>st.put(v,k)).catch(()=>{})}; })();
 async function libImgs(id,o){
   const keys=new Set(); JSON.stringify(o,(k,v)=>{ if(typeof v==="string"&&/^img:[pd]\d+$/.test(v)) keys.add(v.slice(4)); return v; });
-  const got={};
-  await Promise.all([...keys].map(async k=>{ const ck=id+"/"+k; if(IMG_CACHE[ck]){ got[k]=IMG_CACHE[ck]; return; }
-    try{ const sn=await dbRef.doc("books/"+id+"/"+(k[0]==="p"?"pimg":"dimg")+"/"+k).get(); if(sn.exists){ got[k]=IMG_CACHE[ck]=sn.data().data; } }catch(e){} }));
+  const got={}, ver=(QMETA[id]&&QMETA[id].savedAt)||"";
+  await Promise.all([...keys].map(async k=>{ const ck=id+"/"+k; if(IMG_CACHE[ck]){ got[k]=IMG_CACHE[ck]; if(ver) IDB.put(ck,{v:ver,d:IMG_CACHE[ck]}); return; }
+    if(ver){ const c=await IDB.get(ck); if(c&&c.v===ver&&c.d){ got[k]=IMG_CACHE[ck]=c.d; return; } }
+    try{ const sn=await dbRef.doc("books/"+id+"/"+(k[0]==="p"?"pimg":"dimg")+"/"+k).get(); if(sn.exists){ got[k]=IMG_CACHE[ck]=sn.data().data; if(ver) IDB.put(ck,{v:ver,d:got[k]}); } }catch(e){} }));
   return JSON.parse(JSON.stringify(o),(k,v)=>typeof v==="string"&&/^img:[pd]\d+$/.test(v)?(got[v.slice(4)]||""):v);
 }
 const qWantFull=()=>gGoogle()&&(MODE==="dm"||gIsDM()||!GAME);

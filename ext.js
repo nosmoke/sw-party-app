@@ -13,14 +13,17 @@ try{
   const auth=getAuth(app);
   const fs=initializeFirestore(app,{ignoreUndefinedProperties:true});
   const ADMIN=String(CFG.admin||"").toLowerCase();
+  /* reads counted on this device by kind (collection, or collection/…/subcollection), shown to the manager in the stats tab */
+  const RC={}, cnt=(p,n)=>{ const a=String(p).split("/"), k=a.length>2?a[0]+"/…/"+a[a.length-2]:a[0]; RC[k]=(RC[k]||0)+n; };
+  X.reads=()=>Object.assign({},RC);
   const wrapSnap=s=>({id:s.id,exists:s.exists(),data:()=>s.exists()?s.data():undefined,metadata:{fromCache:s.metadata.fromCache,hasPendingWrites:s.metadata.hasPendingWrites}});
   const dref=p=>{ const r=doc(fs,p); return {id:r.id,path:p,
-    get:async()=>wrapSnap(await getDoc(r)), set:d=>setDoc(r,d), update:d=>updateDoc(r,d), delete:()=>deleteDoc(r),
-    onSnapshot:(next,err)=>onSnapshot(r,{includeMetadataChanges:false},s=>next(wrapSnap(s)),e=>err&&err({code:"unavailable",message:String(e&&e.message)})),
+    get:async()=>{ const s=await getDoc(r); if(!s.metadata.fromCache) cnt(p,1); return wrapSnap(s); }, set:d=>setDoc(r,d), update:d=>updateDoc(r,d), delete:()=>deleteDoc(r),
+    onSnapshot:(next,err)=>onSnapshot(r,{includeMetadataChanges:false},s=>{ if(!s.metadata.fromCache) cnt(p,1); next(wrapSnap(s)); },e=>err&&err({code:"unavailable",message:String(e&&e.message)})),
     collection:c=>cref(p+"/"+c)}; };
   const qref=(p,cons)=>({
     where:(f,op,v)=>qref(p,[...cons,where(f,op,v)]), orderBy:(f,d)=>qref(p,[...cons,orderBy(f,d||"asc")]), limit:n=>qref(p,[...cons,limit(n)]),
-    get:async()=>{ const q=await getDocs(cons.length?query(collection(fs,p),...cons):collection(fs,p)); const docs=q.docs.map(wrapSnap); return {docs,size:docs.length,empty:!docs.length}; }});
+    get:async()=>{ const q=await getDocs(cons.length?query(collection(fs,p),...cons):collection(fs,p)); const docs=q.docs.map(wrapSnap); cnt(p,Math.max(1,docs.length)); return {docs,size:docs.length,empty:!docs.length}; }});
   const cref=p=>Object.assign(qref(p,[]),{path:p, doc:id=>dref(id?p+"/"+id:doc(collection(fs,p)).path)});
   /* several writes that succeed or fail together; the rules see them as one (getAfter / existsAfter) */
   const batch=()=>{ const b=writeBatch(fs); return {set:(r,d)=>{ b.set(doc(fs,r.path),d); }, update:(r,d)=>{ b.update(doc(fs,r.path),d); }, delete:r=>{ b.delete(doc(fs,r.path)); }, commit:()=>b.commit()}; };
