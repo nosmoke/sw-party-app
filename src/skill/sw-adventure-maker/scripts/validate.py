@@ -51,32 +51,44 @@ for b, imgs in entries:
             if ad.get("op") != "noevent" and not any(m.get("name") == ad.get("mon") for m in r.get("monsters", [])): wn.append(f"room {rid}: adjust refers to '{ad.get('mon')}', not in the room")
     for g in b.get("goals", []):
         if not g.get("id") or not g.get("name") or not isinstance(g.get("xp"), (int, float)): wn.append(f"goal {g.get('name') or g.get('id')}: needs id, name and numeric xp")
-    M = b.get("map")
-    if not M: wn.append("no map")
-    else:
-        if M.get("file") and not has_img(M["file"], imgs): wn.append(f"DM map image missing: {M['file']}")
-        pins = M.get("pins", {})
+    MS = b.get("maps") if isinstance(b.get("maps"), list) and b.get("maps") else ([b["map"]] if b.get("map") else [])
+    many = len(MS) > 1 or "maps" in b
+    if b.get("map") and b.get("maps"): er.append('use either "map" (one map) or "maps" (several), not both')
+    if many:
+        ids = [m.get("id") for m in MS]
+        if any(not i or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,20}", str(i)) for i in ids): er.append('every entry of "maps" needs an "id": lowercase latin letters, digits, "-"')
+        if len(set(ids)) != len(ids): er.append("two maps with the same id")
+        for m in MS:
+            if not m.get("name"): wn.append(f"map {m.get('id')}: no \"name\" (the app will call it מפה 1, מפה 2…)")
+    for r in rooms:
+        if r.get("map") is not None and not any(m.get("id") == r["map"] for m in MS): wn.append(f"room {r.get('id')}: map '{r['map']}' is not one of the book's maps")
+    if not MS: wn.append("no map")
+    all_pins, all_rg = set(), set()
+    for M in MS:
+        on = f" (map {M.get('id')})" if many else ""
+        if M.get("file") and not has_img(M["file"], imgs): wn.append(f"DM map image missing{on}: {M['file']}")
+        pins = M.get("pins", {}); all_pins |= set(pins)
         for k, v in pins.items():
-            if k not in R: wn.append(f"pin for unknown room {k}")
-            if not (isinstance(v, list) and len(v) == 2 and all(isinstance(q, (int, float)) and 0 <= q <= 100 for q in v)): er.append(f"pin {k} must be [x, y] in percent 0-100")
-        nop = [k for k in R if k not in pins]
-        if pins and nop: wn.append(f"rooms without a pin: {', '.join(nop)}")
+            if k not in R: wn.append(f"pin for unknown room {k}{on}")
+            if not (isinstance(v, list) and len(v) == 2 and all(isinstance(q, (int, float)) and 0 <= q <= 100 for q in v)): er.append(f"pin {k}{on} must be [x, y] in percent 0-100")
         P = M.get("players")
-        if not P: wn.append("no players' map")
+        if not P: wn.append(f"no players' map{on}")
         else:
-            if not P.get("file") or not has_img(P["file"], imgs): wn.append(f"players' map image missing: {P.get('file')}")
-            rg = P.get("regions", {})
+            if not P.get("file") or not has_img(P["file"], imgs): wn.append(f"players' map image missing{on}: {P.get('file')}")
+            rg = P.get("regions", {}); all_rg |= set(rg)
             for k, polys in rg.items():
-                if k not in R: wn.append(f"region for unknown room {k}")
+                if k not in R: wn.append(f"region for unknown room {k}{on}")
                 for poly in polys:
-                    if len(poly) < 3 or not all(isinstance(pt, list) and len(pt) == 2 and 0 <= pt[0] <= 100 and 0 <= pt[1] <= 100 for pt in poly): er.append(f"region {k}: each polygon needs 3+ [x,y] points in 0-100")
-            nor = [k for k in R if k not in rg]
-            if rg and nor: wn.append(f"rooms the players will never see on the map (no region): {', '.join(nor)}")
+                    if len(poly) < 3 or not all(isinstance(pt, list) and len(pt) == 2 and 0 <= pt[0] <= 100 and 0 <= pt[1] <= 100 for pt in poly): er.append(f"region {k}{on}: each polygon needs 3+ [x,y] points in 0-100")
             for x in P.get("patches", []):
-                if not has_img(x.get("file", ""), imgs): wn.append(f"patch image missing: {x.get('file')}")
+                if not has_img(x.get("file", ""), imgs): wn.append(f"patch image missing{on}: {x.get('file')}")
+    nop = [k for k in R if k not in all_pins]
+    if all_pins and nop: wn.append(f"rooms without a pin: {', '.join(nop)}")
+    nor = [k for k in R if k not in all_rg]
+    if all_rg and nor: wn.append(f"rooms the players will never see on the map (no region): {', '.join(nor)}")
     n_m = sum(int(m.get("count", 1) or 1) for r in rooms for m in r.get("monsters", []))
     print(f"== {bid or '?'}: {b.get('title','')} | rooms {len(rooms)} | monsters {n_m} | traps {sum(len(r.get('traps',[])) for r in rooms)} | treasure {sum(len(r.get('treasure',[])) for r in rooms)}"
-          + (f" | pins {len(M.get('pins',{}))} | regions {len((M.get('players') or {}).get('regions',{}))}" if M else ""))
+          + (f" | maps {len(MS)}" if many else "") + (f" | pins {len(all_pins)} | regions {len(all_rg)}" if MS else ""))
     for e in er: print("  ERROR  ", e)
     for w in wn: print("  warning", w)
     if not er and not wn: print("  ok")

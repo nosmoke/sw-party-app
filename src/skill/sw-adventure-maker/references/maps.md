@@ -18,7 +18,10 @@ them off a grid picture, then let the scripts snap them to the ink, then look at
   (read the box off `map_grid.py pages/p006.png work/map/page` first).
 - Turn it upright if the text on the map is sideways (`--rotate 90`). Numbers written sideways are fine
   if that is how the map is printed.
-- Several levels on separate pages → `map_prep.py join` into one picture (the app has one map per book).
+- **Several maps** (levels on separate pages, a cave area, an outdoor or area map) → keep them **separate**: the app
+  takes several maps per book (`"maps"`, see "Several maps" at the end). Do every step below once per map, each in its
+  own folder (`work/map-upper/`, `work/map-caves/`). Join pictures (`map_prep.py join`) only when the source prints one
+  map cut across two pages.
 - `map_prep.py fit` to 1400–2400 px on the long side. Do all of this **before** placing pins: pins and
   areas are tied to this exact picture; the same picture (same size) is used for the players' copy.
 - Name the files `<book-id>-map.jpg` and `<book-id>-map-players.jpg`.
@@ -131,3 +134,16 @@ Image paths always start with `books/` and use the bare file names; bundle.py fi
 If the source has no map, leave `map` out (the app works without one) and say so to the user.
 Without `regions` the players' map stays dark for the whole adventure (the app reveals only the areas
 of visited rooms), so finish the areas; if some room truly cannot get one, give it none and tell the user.
+
+## Several maps
+- One entry per map in `book["maps"]`, in the order the party meets them: `{"id": "upper", "name": "הקומה העליונה", "file": …, "pins": …, "players": …}`.
+  `id`: short, lowercase latin letters, digits, "-". `name`: Hebrew, as the DM and players will see it on the map tabs.
+- Each map has its own pins, players' picture, areas and patches, made in its own work folder by the same steps.
+  A room belongs to the map that has its pin or area; the app opens that map when the DM opens the room, and the
+  players' map follows the party to it.
+- A room drawn on two maps (a stair room, a shaft): give it a pin and an area on both, and set `"map": "<id>"` in the room
+  to say which map opens first.
+- Assemble: `python3 S/map_json.py BOOK_ID work/map-upper work/out --map-id upper --name "הקומה העליונה" ...` for each map,
+  then in build_book.py `"maps": [json.load(open(f"work/out/map-{i}.json")) for i in ("upper", "caves")]` (no `"map"`).
+- One map only: keep `"map"` as before (no id or name needed).
+

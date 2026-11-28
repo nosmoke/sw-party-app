@@ -28,7 +28,7 @@ References (open each at the step that needs it):
 2. Read the **whole** adventure before writing anything (pictures for layout: boxed read-aloud text,
    tables, stat blocks, sidebars; the text layer can scramble columns — check it against the picture).
 3. Make `work/plan.md`: title; source and credits (author, cartographer, licence); levels and party size;
-   the list of keyed areas `id – name – page`; the maps (which page, one or several levels);
+   the list of keyed areas `id – name – page`; the maps (which page; one map, or several — one per level or area, each kept separate);
    names of people/places with their Hebrew spelling; secret rooms and secret doors (references/maps.md 2b); every monster kind with its Hebrew name
    (monsters.md) and stats; story events that change later rooms (→ `flags`) and achievements that give
    XP (→ `goals`); wandering-monster and other tables; anything unclear.
@@ -63,7 +63,8 @@ Rules:
 Follow `references/maps.md`: prepare the picture, pins (`map_grid.py` → `map_pins.py` with checking),
 players' picture (`map_players.py`), secret rooms hidden with patches (`map_secret.py`), room areas
 (`map_rooms.py` with checking), then `map_json.py`
-and put `"map": json.load(open("work/out/map.json"))` in the book. This is the part users notice most:
+and put `"map": json.load(open("work/out/map.json"))` in the book — or, for several maps, one `map_json.py --map-id`
+run per map and `"maps": [...]` (references/maps.md, "Several maps"). This is the part users notice most:
 take the time to look at every check picture and fix what is off. Typical effort: one rough pass plus
 one or two correction passes per step.
 

@@ -44,6 +44,7 @@ book = {
     "after": "…מה קורה בסוף, נק״ן לסיום… (עמ' 20)",
     "rooms": rooms,
     # "map": json.load(open("work/map/map.json")),   # built in the map steps (references/maps.md)
+    # several maps instead:  "maps": [json.load(open(f"work/out/map-{i}.json")) for i in ("upper", "caves")],
 }
 json.dump(book, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print(len(rooms), "rooms ->", sys.argv[1])

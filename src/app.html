@@ -260,6 +260,9 @@ body.bked-open .scrim{z-index:80}
 .me-side{width:300px;flex:0 0 auto;overflow:auto;padding:10px 12px;border-inline-end:1px solid var(--line)}.me-side>*{margin:0}.me-side>*+*{margin-top:8px}.me-side .ed-f{display:flex;flex-direction:column;gap:3px}.me-side .ed-f.ed-c{flex-direction:row;align-items:center;gap:6px}.me-side textarea{width:100%;box-sizing:border-box}
 .me-side h3{margin:4px 0 0;font-size:.95rem}
 .me-tools{display:flex;gap:6px;flex-wrap:wrap}
+.me-maps{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--line)}.me-maps input[type=text]{width:9em}
+.pm-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.q-rh h2 select{font-size:1rem;font-weight:700}
 .me-rooms,.me-pl{display:flex;flex-direction:column;gap:2px}
 .me-room{all:unset;cursor:pointer;display:flex;gap:6px;align-items:center;padding:5px 8px;border-radius:6px;font-size:.88rem}
 .me-room:hover{background:var(--surface)}.me-room.on{background:var(--accent);color:#fff}.me-room:focus-visible{outline:2px solid var(--accent)}
@@ -1602,13 +1605,15 @@ function secOf(s){ const q=s.quest||{}, a=s.adv||{}, rlog={};
   return {by:q.by||{}, combat:(a.combat&&!a.combat.pub)?a.combat:null, lib:a.lib||[], dm:s.dm||null, rlog}; }
 function pubOf(s){ const o=clone(s), q=o.quest||(o.quest={active:null,by:{}}), seen={};
   for(const [bid,b] of Object.entries(q.by||{})){ const r=Object.keys((b&&b.rooms)||{}).filter(k=>b.rooms[k]&&b.rooms[k].st); if(r.length) seen[bid]=r; }
-  q.by={}; q.seen=seen; if(o.adv){ o.adv.combat=pcCombat(o.adv.combat); o.adv.lib=[]; for(const e of o.adv.log||[]) if(e&&typeof e.t==="string") e.t=logStrip(e.t); }
+  const at={}; for(const [bid,b] of Object.entries(q.by||{})) if(b&&b.cur!=null&&b.rooms&&b.rooms[b.cur]&&b.rooms[b.cur].st) at[bid]=b.cur;
+  q.by={}; q.seen=seen; q.at=at; if(o.adv){ o.adv.combat=pcCombat(o.adv.combat); o.adv.lib=[]; for(const e of o.adv.log||[]) if(e&&typeof e.t==="string") e.t=logStrip(e.t); }
   for(const h of o.history||[]) for(const e of h.log||[]) if(e&&typeof e.t==="string") e.t=logStrip(e.t);
   delete o.dm; return o; }
 /* a shared document as a player screen holds it: the visited rooms become marks the map can draw */
 function fromPub(r){ const q=r&&r.quest; if(q&&q.seen&&typeof q.seen==="object"){ if(!q.by||!Object.keys(q.by).length){ q.by={};
-    for(const [bid,ids] of Object.entries(q.seen)) q.by[bid]={rooms:Object.fromEntries((ids||[]).map(k=>[k,{st:"seen",notes:"",killed:{},took:{},traps:{}}])),goals:{},cur:null,flags:{}}; }
-  delete q.seen; } return r; }
+    for(const [bid,ids] of Object.entries(q.seen)) q.by[bid]={rooms:Object.fromEntries((ids||[]).map(k=>[k,{st:"seen",notes:"",killed:{},took:{},traps:{}}])),goals:{},cur:null,flags:{}};
+    for(const [bid,cur] of Object.entries(q.at||{})) if(q.by[bid]) q.by[bid].cur=cur; }
+  delete q.seen; delete q.at; } return r; }
 function secApply(st,x){ if(!x) return st; st.quest=st.quest||{active:null,by:{}}; st.quest.by=x.by||{}; st.adv=st.adv||ADV_DEF();
   st.adv.combat=x.combat||null; st.adv.lib=Array.isArray(x.lib)?x.lib:[]; if(x.dm) st.dm=x.dm; else delete st.dm;
   const rl=x.rlog||{}; if(Object.keys(rl).length) for(const e of [...(st.adv.log||[]),...(st.history||[]).flatMap(h=>h.log||[])]) if(e&&typeof e.t==="string"&&e.t.includes("⟦R⟧")){ const k=logKey(e); if(rl[k]) e.t=rl[k]; }
@@ -2962,7 +2967,7 @@ function modeGame(){
 $("modeScrim").addEventListener("click",e=>{ if(e.target===$("modeScrim")) modeClose(); });
 
 /* ---------- players' dungeon map: only the areas the DM marked as visited, drawn from a copy of the map without room numbers or DM marks ---------- */
-const PM_IMG={}; let PM_ZOOM=false;
+const PM_IMG={}; let PM_ZOOM=false, PM_PICK=null, PM_AT="";
 function pmImg(src){ if(PM_IMG[src]) return PM_IMG[src]; const im=new Image(); im.decoding="async"; im.onload=()=>renderMap(); im.src=src; PM_IMG[src]=im; return im; }
 async function renderMap(){
   const root=$("mapRoot"); if(!root||$("mapPane").hidden) return;
@@ -2970,17 +2975,24 @@ async function renderMap(){
   if(!id){ root.innerHTML=`<h2>מפת מבוך</h2><p class="muted">אין כרגע הרפתקה פעילה. כשהמנחה תפתח הרפתקה ותסמן חדרים שביקרתם בהם, הם יופיעו כאן.</p>`; return; }
   if(!QINDEX) await qLoadIndex(); const b=await qLoadBook(id);
   if(!b){ root.innerHTML=`<h2>מפת מבוך</h2><p class="muted">${esc(QERR||"טוען את המפה…")}</p>`; return; }
-  const P=b.map&&b.map.players;
-  if(!P){ root.innerHTML=`<h2>${esc(b.title)}</h2><p class="muted">להרפתקה הזו אין עדיין מפה לשחקנים.</p>`; return; }
-  const st=(q.by&&q.by[id]&&q.by[id].rooms)||{}, seen=Object.keys(P.regions||{}).filter(k=>st[k]&&st[k].st);
-  const sig=id+"|"+seen.join(",")+"|"+PM_ZOOM, cv=$("pmCanvas"), im=pmImg(P.file);
+  const ms=bookMaps(b).filter(m=>m.players&&m.players.file);
+  if(!ms.length){ root.innerHTML=`<h2>${esc(b.title)}</h2><p class="muted">להרפתקה הזו אין עדיין מפה לשחקנים.</p>`; return; }
+  const qb=(q.by&&q.by[id])||{}, st=qb.rooms||{}, seenOf=m=>Object.keys(m.players.regions||{}).filter(k=>st[k]&&st[k].st);
+  /* several maps: only those the party has reached; the map of the room they are in comes up by itself, unless a player picked another */
+  const reached=ms.filter(m=>seenOf(m).length), tabs=ms.length>1?(reached.length?reached:[ms[0]]):ms;
+  const here=qb.cur!=null&&st[qb.cur]&&st[qb.cur].st?ms.find(m=>m.players.regions&&m.players.regions[qb.cur]):null;
+  if(here&&PM_AT!==id+"|"+qb.cur){ PM_AT=id+"|"+qb.cur; PM_PICK=here.id; }
+  const M=tabs.find(m=>m.id===PM_PICK)||here||tabs[tabs.length-1], P=M.players, seen=seenOf(M);
+  const sig=id+"|"+M.id+"|"+seen.join(",")+"|"+PM_ZOOM+"|"+tabs.map(m=>m.id).join(","), cv=$("pmCanvas"), im=pmImg(P.file);
   if(cv&&root.dataset.sig===sig&&cv.dataset.drawn) return;   /* nothing changed: keep the scroll position */
   const ow=root.querySelector(".pm-wrap"), keep=ow&&root.classList.contains("zoom")===PM_ZOOM?[ow.scrollLeft,ow.scrollTop]:null;   /* a new room keeps the view where it was */
   root.dataset.sig=sig; root.classList.toggle("zoom",PM_ZOOM);
   root.innerHTML=`<div class="pm-bar"><div><h2>${esc(b.title)}</h2><span class="muted small">${seen.length?`מוצגים ${seen.length} מקומות שהחבורה כבר הייתה בהם`:"החבורה עוד לא הייתה באף חדר"}. המפה מתעדכנת לבד כשהמנחה מסמנת חדר.</span></div>
     <button class="btn small" id="pmZoom">${PM_ZOOM?"הקטנה":"הגדלה"}</button></div>
+    ${tabs.length>1?`<div class="pm-tabs" role="tablist" aria-label="מפות">${tabs.map(m=>`<button class="btn small${m===M?" primary":""}" role="tab" aria-selected="${m===M}" data-pmm="${esc(m.id)}">${esc(mapName(m,ms.indexOf(m)))}</button>`).join("")}</div>`:""}
     <div class="pm-wrap"><canvas id="pmCanvas" role="img" aria-label="מפת המקומות שהחבורה ביקרה בהם"></canvas></div>`;
   $("pmZoom").onclick=()=>{PM_ZOOM=!PM_ZOOM;renderMap();};
+  root.querySelectorAll("[data-pmm]").forEach(t=>t.onclick=()=>{ PM_PICK=t.dataset.pmm; renderMap(); });
   /* a hidden room drawn over the base map once it is marked, e.g. a secret room behind a plain corridor wall */
   const pats=(P.patches||[]).filter(x=>seen.includes(x.room)).map(x=>({box:x.box,im:pmImg(x.file)}));
   if(!im.complete||!im.naturalWidth||pats.some(x=>!x.im.complete||!x.im.naturalWidth)) return;
@@ -4906,7 +4918,22 @@ function advInit(){
 }
 
 /* =================== adventure book: generic engine, content comes from adventures/*.json =================== */
-const QBOOKS={}; let QINDEX=null, QERR="", QBUSY=false, QMAP=false, QZOOM=1;
+const QBOOKS={}; let QINDEX=null, QERR="", QBUSY=false, QMAP=false, QZOOM=1, QMAPI=null;
+/* ---------- a book has one map (book.map) or several (book.maps: [{id, name, file, page, note, pins, players}]); a room may say which (room.map).
+   Everything reads maps through these, so one-map books keep working unchanged ---------- */
+function bookMaps(b){ if(!b) return []; if(Array.isArray(b.maps)&&b.maps.length) return b.maps.filter(m=>m&&typeof m==="object"); if(b.map&&typeof b.map==="object") return [Object.assign({id:"main",name:""},b.map)]; return []; }
+/* writes maps back: one unnamed map is kept as book.map (the old shape), more as book.maps */
+function setBookMaps(b,maps){ delete b.map; delete b.maps; const L=(maps||[]).filter(m=>m&&(m.file||m.players||(m.pins&&Object.keys(m.pins).length)));
+  if(!L.length) return b; if(L.length===1&&!L[0].name){ const m=JSON.parse(JSON.stringify(L[0])); delete m.id; delete m.name; b.map=m; } else b.maps=L.map((m,i)=>Object.assign({},m,{id:m.id||("m"+(i+1))})); return b; }
+const mapName=(m,i)=>m&&m.name?m.name:"מפה "+((i||0)+1);
+/* which map a room is on: the room's own "map", else the first map with its pin or players' area, else the first map */
+function roomMapId(b,rid){ const ms=bookMaps(b); if(!ms.length) return null; const r=rid!=null&&(b.rooms||[]).find(x=>x.id===rid);
+  if(r&&r.map&&ms.some(m=>m.id===r.map)) return r.map;
+  const m=rid!=null&&ms.find(m=>(m.pins&&m.pins[rid])||(m.players&&m.players.regions&&m.players.regions[rid])); return (m||ms[0]).id; }
+const qHasMap=b=>bookMaps(b).some(m=>m.file);
+/* the players' part of the maps, as the book's public document keeps it: {map:{players}} for one map, {maps:[{id,name,players}]} for several */
+function pubMapsOf(b){ const ms=bookMaps(b).filter(m=>m.players); if(!ms.length) return {map:null};
+  if(!Array.isArray(b.maps)) return {map:{players:ms[0].players}}; return {map:null,maps:ms.map(m=>({id:m.id,name:m.name||"",players:m.players}))}; }
 const Q_ST={"":"לא נחקר",seen:"ביקרו",clear:"נוקה"};
 function normQuest(s){
   if(!s.quest||typeof s.quest!=="object") s.quest={active:null,by:{}};
@@ -5033,7 +5060,7 @@ function edRender(){
     <div class="bked-top"><b>${ED.mode==="browse"?"עיון בספר":"עריכת הספר"}: ${esc(b.title)}</b>
       <select id="edSel" ${ED.edit?"disabled":""} aria-label="פרק בספר">${opts.map(([v,l])=>`<option value="${esc(v)}" ${v===ED.sel?"selected":""}>${esc(l)}</option>`).join("")}</select>
       <span class="bked-acts">${ED.edit&&can&&!locked?`<button class="btn small primary" data-ed="save">שמירה</button><button class="btn small" data-ed="cancel">ביטול</button>`
-        :`${can&&!locked?`<button class="btn small" data-ed="edit">✎ עריכה</button>`:""}${can?`<button class="btn small" data-ed="map">🗺 עריכת המפה</button>`:b.map&&b.map.file&&QRAW[ED.id]?`<button class="btn small" data-ed="mapview">🗺 מפה</button>`:""}${ED.mode==="browse"?`<button class="btn small ghost" data-ed="prev" title="הקודם">‹</button><button class="btn small ghost" data-ed="next" title="הבא">›</button>`:""}<button class="btn small ghost" data-ed="close" aria-label="סגירה">✕</button>`}</span></div>
+        :`${can&&!locked?`<button class="btn small" data-ed="edit">✎ עריכה</button>`:""}${can?`<button class="btn small" data-ed="map">🗺 עריכת המפה</button>`:qHasMap(b)&&QRAW[ED.id]?`<button class="btn small" data-ed="mapview">🗺 מפה</button>`:""}${ED.mode==="browse"?`<button class="btn small ghost" data-ed="prev" title="הקודם">‹</button><button class="btn small ghost" data-ed="next" title="הבא">›</button>`:""}<button class="btn small ghost" data-ed="close" aria-label="סגירה">✕</button>`}</span></div>
     ${locked?`<p class="ed-lock">החדר הזה סומן "נוקה" במשחק הנוכחי, ולכן נעול לעריכה כאן. אפשר לערוך אותו בעיון בספר מהספרייה (הגדרות ← ספרייה).</p>`:""}
     ${!can&&ED.mode==="browse"?`<p class="muted small ed-note">רק מי שהעלה את הספר יכול לערוך אותו.</p>`:""}
     <div class="bked-body">${body}</div></div>`;
@@ -5092,9 +5119,12 @@ const ME_LAYERS=[["pins","📍 סיכות"],["regions","▱ אזורי חדרי�
 const meR=v=>Math.round(v*100)/100;
 function meOpen(ro){
   const raw=QRAW[ED.id]; if(!raw) return;
-  const d=JSON.parse(JSON.stringify(raw.map||{}));
-  const first=(raw.rooms||[])[0];
-  ME={id:ED.id,d,ro:!!ro,pinsOn:true,regsOn:true,iv:"dm",layer:ro?"view":d.file?"pins":"imgs",room:ED.sel!=="__intro"&&ED.sel!=="__map"?ED.sel:(first&&first.id),zoom:1,tool:null,tmp:null,sel:null,patch:null,undo:[],dirty:false,imgs:{},pv:"",n:0};
+  /* every map of the book is a draft here (ME.all); ME.d is the one on screen */
+  const all=JSON.parse(JSON.stringify(bookMaps(raw))); if(!all.length) all.push({id:"main",name:""});
+  const first=(raw.rooms||[])[0], room=ED.sel!=="__intro"&&ED.sel!=="__map"?ED.sel:(first&&first.id), mid=roomMapId(Object.assign({},raw,{maps:all,map:undefined}),room);
+  ME={id:ED.id,all,mi:Math.max(0,all.findIndex(m=>m.id===mid)),ro:!!ro,pinsOn:true,regsOn:true,iv:"dm",layer:"imgs",room,zoom:1,tool:null,tmp:null,sel:null,patch:null,undo:[],dirty:false,imgs:{},pv:"",n:0};
+  Object.defineProperty(ME,"d",{get(){ return ME.all[ME.mi]; },set(v){ ME.all[ME.mi]=v; }});
+  ME.layer=ro?"view":ME.d.file?"pins":"imgs";
   document.body.classList.add("bked-open"); meRender();
 }
 function meClose(force){
@@ -5106,8 +5136,19 @@ const meRooms=()=>(QRAW[ME.id].rooms||[]);
 const meLocked=rid=>!!(rid&&edLocked(rid));
 /* a picture of the draft: one just picked here, else the stored one */
 function meSrc(ref){ if(!ref) return ""; if(ME.imgs[ref]) return ME.imgs[ref]; const c=IMG_CACHE[ME.id+"/"+String(ref).slice(4)]; return c||""; }
-function mePush(){ ME.undo.push(JSON.stringify(ME.d)); if(ME.undo.length>80) ME.undo.shift(); ME.dirty=true; }
-function meUndo(){ if(!ME.undo.length) return; ME.d=JSON.parse(ME.undo.pop()); ME.sel=null; ME.tmp=null; ME.dirty=true; meRender(); }
+function mePush(){ ME.undo.push(JSON.stringify({all:ME.all,mi:ME.mi})); if(ME.undo.length>80) ME.undo.shift(); ME.dirty=true; }
+function meUndo(){ if(!ME.undo.length) return; const u=JSON.parse(ME.undo.pop()); ME.all=u.all; ME.mi=Math.min(u.mi,ME.all.length-1); ME.sel=null; ME.tmp=null; ME.patch=null; ME.dirty=true; meRender(); }
+/* on which drafts a room has a pin or an area */
+const meOnMap=(i,rid)=>{ const m=ME.all[i]; return !!(m&&((m.pins&&m.pins[rid])||(m.players&&m.players.regions&&m.players.regions[rid]&&m.players.regions[rid].length))); };
+/* the maps bar: which map is on screen; when editing, also its name, a new map, and removing one */
+function meMapsBar(){
+  if(ME.ro&&ME.all.length<2) return "";
+  const sel=`<select data-me="mapi" aria-label="איזו מפה">${ME.all.map((m,i)=>`<option value="${i}"${i===ME.mi?" selected":""}>${esc(mapName(m,i))}</option>`).join("")}</select>`;
+  if(ME.ro) return `<div class="me-maps"><label class="small">מפה ${sel}</label></div>`;
+  return `<div class="me-maps"><label class="small">מפה ${sel}</label>
+    <input type="text" data-me="mapname" value="${esc(ME.d.name||"")}" placeholder="${esc(mapName(null,ME.mi))}" aria-label="שם המפה" maxlength="40">
+    <button class="btn small" data-me="mapadd" title="מפה נוספת להרפתקה: קומה, מערה, מפת אזור">+ מפה</button>${ME.all.length>1?`<button class="btn small del" data-me="mapdel">מחיקת המפה</button>`:""}</div>`;
+}
 const meP=()=>{ const P=ME.d.players; return P||null; };
 const meRegs=()=>{ const P=meP(); return P?(P.regions=P.regions||{}):{}; };
 function meImgFor(){ const P=meP(); if(ME.layer==="patches") return P&&P.file; if(ME.layer==="regions"&&ME.pv) return null; return ME.d.file||(P&&P.file); }
@@ -5132,10 +5173,12 @@ function meRender(){
 function meRoomList(){
   const regs=meRegs(), pins=ME.d.pins||{};
   return `<div class="me-rooms" role="listbox" aria-label="חדרים">${meRooms().map(r=>{ const lk=meLocked(r.id);
-    return `<button class="me-room${ME.room===r.id?" on":""}" role="option" aria-selected="${ME.room===r.id}" data-me="room" data-id="${esc(r.id)}"><span class="rn">${esc(r.id)}</span> ${esc(r.name||"")}
+    const else_=ME.all.length>1&&!meOnMap(ME.mi,r.id)?ME.all.findIndex((m,i)=>i!==ME.mi&&meOnMap(i,r.id)):-1;
+    return `<button class="me-room${ME.room===r.id?" on":""}" role="option" aria-selected="${ME.room===r.id}" data-me="room" data-id="${esc(r.id)}"><span class="rn">${esc(r.id)}</span> ${esc(r.name||"")}${else_>=0?` <span class="muted small">· ${esc(mapName(ME.all[else_],else_))}</span>`:""}
       <span class="me-bd">${pins[r.id]?'<i title="יש סיכה">📍</i>':'<i class="no" title="אין סיכה">📍</i>'}${regs[r.id]&&regs[r.id].length?'<i title="יש אזור">▱</i>':'<i class="no" title="אין אזור">▱</i>'}${lk?'<i title="נוקה במשחק הנוכחי">🔒</i>':""}</span></button>`; }).join("")}</div>`;
 }
-function meSide(){
+function meSide(){ return meMapsBar()+meSide1(); }
+function meSide1(){
   const P=meP(), room=meRooms().find(r=>r.id===ME.room), lk=meLocked(ME.room);
   if(ME.layer==="view") return `<p class="muted small">צפייה בלבד. לחיצה על חדר ברשימה או במפה מסמנת אותו.</p>
     <div class="me-tools"><label class="ed-f ed-c"><input type="checkbox" data-me="vpins" ${ME.pinsOn?"checked":""}> <span>סיכות</span></label>
@@ -5178,7 +5221,8 @@ function meSide(){
     ${P?`<label class="ed-f wide"><span>הערה במפת השחקנים</span><textarea data-me="f" data-k="players.note" rows="3">${esc(P.note||"")}</textarea></label>`:""}
     <input type="file" id="meFile" accept="image/*" hidden>`;
 }
-function meCap(){
+function meCap(){ return (ME.all.length>1?`<b class="small">${esc(mapName(ME.d,ME.mi))}</b> `:"")+meCap1(); }
+function meCap1(){
   const P=meP(), dm='<span class="me-which dm">מפת המנחה</span>', pl='<span class="me-which pl">מפת השחקנים</span>';
   if(ME.layer==="pins") return dm+'<span class="muted small">הסיכות מופיעות למנחה בלבד</span>';
   if(ME.layer==="regions") return ME.pv?pl+`<span class="muted small">תצוגה בלבד: ${ME.pv==="all"?"כל החדרים נחשפו":"רק החדר הנבחר נחשף"}</span>`:dm+'<span class="muted small">האזורים קובעים מה נחשף במפת השחקנים</span>';
@@ -5356,7 +5400,11 @@ function meClick(e){
     if(i<0||i>=Z.length) return; ME.zoom=Z[i]; meRender(); const s2=$("meStage"); if(s2){ s2.scrollLeft=cx*s2.scrollWidth-s2.clientWidth/2; s2.scrollTop=cy*s2.scrollHeight-s2.clientHeight/2; } return; }
   if(a==="undo") return meUndo();
   if(a==="save") return meSave(t);
-  if(a==="room"){ ME.room=t.dataset.id; ME.sel=null; ME.tmp=null; if(ME.tool==="place") ME.tool=null; meRender(); meFocusRoom(); return; }
+  if(a==="room"){ ME.room=t.dataset.id; ME.sel=null; ME.tmp=null; if(ME.tool==="place") ME.tool=null;
+    if(!meOnMap(ME.mi,ME.room)){ const j=ME.all.findIndex((m,i)=>meOnMap(i,ME.room)); if(j>=0){ ME.mi=j; ME.patch=null; } }
+    meRender(); meFocusRoom(); return; }
+  if(a==="mapadd"){ mePush(); let n=ME.all.length+1; while(ME.all.some(m=>m.id==="m"+n)) n++; ME.all.push({id:"m"+n,name:"מפה "+(ME.all.length+1)}); ME.mi=ME.all.length-1; ME.layer="imgs"; ME.sel=null; ME.patch=null; ME.tool=null; return meRender(); }
+  if(a==="mapdel"){ const m=ME.d; ask("למחוק את המפה?",`"${mapName(m,ME.mi)}" תוסר מההרפתקה עם הסיכות, האזורים והמדבקות שלה. אפשר לבטל עם ↶ עד השמירה.`,"מחיקה",()=>{ mePush(); ME.all.splice(ME.mi,1); ME.mi=Math.max(0,ME.mi-1); ME.sel=null; ME.patch=null; meRender(); }); return; }
   if(a==="tool"){ const v=t.dataset.v; ME.tool=ME.tool===v?null:v; ME.tmp=null; return meRender(); }
   if(a==="delpin"){ if(meLocked(ME.room)) return; mePush(); delete ME.d.pins[ME.room]; return meRender(); }
   if(a==="delv") return meDelVertex();
@@ -5371,6 +5419,8 @@ function meClick(e){
 function meChange(e){
   const t=e.target.closest("[data-me]"); if(!t) return; const a=t.dataset.me;
   if(a==="pv"){ ME.pv=t.value; ME.tool=null; ME.tmp=null; return meRender(); }
+  if(a==="mapi"){ ME.mi=Math.max(0,Math.min(ME.all.length-1,+t.value)); ME.sel=null; ME.tmp=null; ME.patch=null; ME.tool=null; if(!ME.ro&&ME.layer!=="imgs"&&!ME.d.file&&!(ME.d.players&&ME.d.players.file)) ME.layer="imgs"; return meRender(); }
+  if(a==="mapname"){ mePush(); const v=t.value.trim().slice(0,40); if(v) ME.d.name=v; else delete ME.d.name; return meRender(); }
   if(a==="proom"){ mePush(); meP().patches[ME.patch].room=ME.room=t.value; meRender(); meFocusRoom(); return; }
   if(a==="newroom"){ ME.room=t.value; meRender(); meFocusRoom(); return; }
   if(a==="vpins"){ ME.pinsOn=t.checked; return meRender(); }
@@ -5395,28 +5445,29 @@ function meFocusRoom(){
 /* saving: new pictures get keys next to the book's others, replaced ones overwrite theirs, removed ones are deleted;
    the players' part of the map is also copied to the book's public document, which players read */
 async function meSave(btn){
-  const id=ME.id, raw=JSON.parse(JSON.stringify(QRAW[id])), d=JSON.parse(JSON.stringify(ME.d)), meta=QMETA[id];
-  for(const [k,polys] of Object.entries((d.players&&d.players.regions)||{})){ const ok=(polys||[]).filter(p=>p&&p.length>=3); if(ok.length) d.players.regions[k]=ok; else delete d.players.regions[k]; }
-  if(d.pins&&!Object.keys(d.pins).length) delete d.pins;
-  const used=new Set(); JSON.stringify(d,(k,v)=>{ if(typeof v==="string"&&v.startsWith("img:")) used.add(v); return v; });
-  const P=d.players, pside=new Set(P?[P.file,...(P.patches||[]).map(x=>x.file)]:[]);
+  const id=ME.id, raw=JSON.parse(JSON.stringify(QRAW[id])), all=JSON.parse(JSON.stringify(ME.all)), meta=QMETA[id];
+  for(const d of all){ for(const [k,polys] of Object.entries((d.players&&d.players.regions)||{})){ const ok=(polys||[]).filter(p=>p&&p.length>=3); if(ok.length) d.players.regions[k]=ok; else delete d.players.regions[k]; }
+    if(d.pins&&!Object.keys(d.pins).length) delete d.pins; }
+  const used=new Set(); JSON.stringify(all,(k,v)=>{ if(typeof v==="string"&&v.startsWith("img:")) used.add(v); return v; });
+  const pside=new Set(all.flatMap(d=>d.players?[d.players.file,...(d.players.patches||[]).map(x=>x.file)]:[]));
   const have=(meta.imgs||[]).slice(), next=pre=>{ let n=0; for(const k of have) if(k[0]===pre) n=Math.max(n,+k.slice(1)+1); have.push(pre+n); return pre+n; };
   const ren={}; for(const r of used) if(r.startsWith("img:new")) ren[r]="img:"+next(pside.has(r)?"p":"d");
-  const nd=JSON.parse(JSON.stringify(d),(k,v)=>typeof v==="string"&&ren[v]?ren[v]:v);
+  const nd=JSON.parse(JSON.stringify(all),(k,v)=>typeof v==="string"&&ren[v]?ren[v]:v);
   const keys=new Set(); JSON.stringify(nd,(k,v)=>{ if(typeof v==="string"&&/^img:[pd]\d+$/.test(v)) keys.add(v.slice(4)); return v; });
-  const oldKeys=new Set(); JSON.stringify(raw.map||{},(k,v)=>{ if(typeof v==="string"&&/^img:[pd]\d+$/.test(v)) oldKeys.add(v.slice(4)); return v; });
+  const oldKeys=new Set(); JSON.stringify(bookMaps(raw),(k,v)=>{ if(typeof v==="string"&&/^img:[pd]\d+$/.test(v)) oldKeys.add(v.slice(4)); return v; });
   try{ btn.disabled=true; let n=0; const todo=Object.entries(ME.imgs).filter(([r])=>used.has(r));
     for(const [r,data] of todo){ const k=(ren[r]||r).slice(4); toast(`שומר תמונה ${++n} מתוך ${todo.length}…`);
       await dbRef.doc("books/"+id+"/"+(k[0]==="p"?"pimg":"dimg")+"/"+k).set({data}); IMG_CACHE[id+"/"+k]=data; }
-    raw.map=nd; if(!nd.file&&!nd.players&&!nd.pins) delete raw.map;
+    setBookMaps(raw,nd);
     const at=new Date().toISOString();
     await dbRef.doc("books/"+id+"/dm/book").set({json:JSON.stringify(raw),savedAt:at});
-    let pub={}; try{ pub=JSON.parse(meta.pub||"{}"); }catch(e){} pub.map=nd.players?{players:nd.players}:null;
+    let pub={}; try{ pub=JSON.parse(meta.pub||"{}"); }catch(e){} delete pub.maps; Object.assign(pub,pubMapsOf(raw));
     const imgs=[...new Set([...(meta.imgs||[]).filter(k=>keys.has(k)||!oldKeys.has(k)),...keys])];
     const up={savedAt:at,pub:JSON.stringify(pub),imgs}; await dbRef.doc("books/"+id).update(up); Object.assign(meta,up);
     for(const k of oldKeys) if(!keys.has(k)){ try{ await dbRef.doc("books/"+id+"/"+(k[0]==="p"?"pimg":"dimg")+"/"+k).delete(); }catch(e){} delete IMG_CACHE[id+"/"+k]; }
     QRAW[id]=raw; const nb=await libImgs(id,JSON.parse(JSON.stringify(raw))); nb.id=id; QBOOKS[id]=nb; QINDEX=null; LIB=null;
-    ME.d=JSON.parse(JSON.stringify(nd)); ME.imgs={}; ME.undo=[]; ME.dirty=false; meRender(); toast("המפה נשמרה בספרייה");
+    ME.all=JSON.parse(JSON.stringify(bookMaps(raw))); if(!ME.all.length) ME.all.push({id:"main",name:""}); ME.mi=Math.min(ME.mi,ME.all.length-1);
+    ME.imgs={}; ME.undo=[]; ME.dirty=false; meRender(); toast("המפה נשמרה בספרייה");
     if(typeof renderQuest==="function"&&!$("questPane")?.hidden) renderQuest(); if(location.hash==="#map") renderMap();
   }catch(x){ console.warn(x); btn.disabled=false; toast("השמירה נכשלה. בדקו את החיבור ונסו שוב"); }
 }
@@ -5508,10 +5559,10 @@ async function libPut(entry,everyone,say){
   if(!/^[a-z0-9][a-z0-9-]{1,40}$/.test(id)||!book.title||!Array.isArray(book.rooms)) throw new Error("הקובץ לא נראה כמו הרפתקה של האפליקציה");
   const ex=await dbRef.doc("books/"+id).get(); const old=ex.exists?ex.data():null;
   if(old&&old.owner!==EXT.uid()&&!EXT.isAdmin()) throw new Error(`כבר יש בספרייה הרפתקה בשם "${old.title}" עם המזהה ${id}`);
-  const P=book.map&&book.map.players, pp=new Set(P?[P.file,...(P.patches||[]).map(x=>x.file)].filter(Boolean):[]);
+  const pp=new Set(bookMaps(book).flatMap(m=>m.players?[m.players.file,...(m.players.patches||[]).map(x=>x.file)]:[]).filter(Boolean));
   const key={}; let pi=0,di=0; for(const path of Object.keys(images)) key[path]=pp.has(path)?"p"+(pi++):"d"+(di++);
   const swap=o=>JSON.parse(JSON.stringify(o),(k,v)=>typeof v==="string"&&key[v]?"img:"+key[v]:v);
-  const dmb=swap(book), pub={id,title:book.title,source:book.source||"",levels:book.levels||"",map:P?{players:swap({players:P}).players}:null};
+  const dmb=swap(book), pub=Object.assign({id,title:book.title,source:book.source||"",levels:book.levels||""},swap(pubMapsOf(book)));
   const at=new Date().toISOString();
   const meta={title:String(book.title).slice(0,80),source:String(book.source||"").slice(0,120),levels:String(book.levels||"").slice(0,40),
     owner:old?old.owner:EXT.uid(),ownerEmail:old?old.ownerEmail:gEmail(),everyone:old?!!old.everyone:!!(everyone&&EXT.isAdmin()),
@@ -5587,19 +5638,24 @@ async function libCheck(e){
     for(const a of r.adjust||[]) if(a.op!=="noevent"&&!(r.monsters||[]).some(m=>m.name===a.mon)) wn.push(`התאמה בחדר ${rid} מתייחסת ל"${a.mon}", שאין בחדר.`); }
   for(const g of b.goals||[]) if(!g.id||!g.name||isNaN(Number(g.xp))) wn.push(`מטרה "${g.name||g.id||"?"}" חסרה מזהה, שם או נק״ן מספרי.`);
   const has=p=>!!(p&&e.images[p]);
-  const M=b.map;
-  if(!M) wn.push("אין בספר מפה.");
-  else{
-    if(!M.file) wn.push("אין בספר מפה למנחה.");
-    else if(!has(M.file)) wn.push(`תמונת מפת המנחה (${baseName(M.file)}) לא נמצאה, ולכן הספר יישמר בלי מפה למנחה.`);
-    const pins=Object.keys(M.pins||{}); st.pins=pins.length; const bad=pins.filter(k=>!R.has(k)); if(bad.length) wn.push(`סיכות במפה לחדרים שלא קיימים: ${bad.join(", ")}.`);
+  const MS=bookMaps(b), many=MS.length>1, on=(m,i)=>many?` ("${mapName(m,i)}")`:"";
+  if(!MS.length) wn.push("אין בספר מפה.");
+  if(Array.isArray(b.maps)){ const ids=b.maps.map(m=>m&&m.id); if(ids.some(x=>!x||!/^[a-z0-9][a-z0-9-]{0,20}$/.test(x))) er.push("לכל מפה ב־maps צריך מזהה קצר באותיות לטיניות קטנות, ספרות ומקפים (id)."); if(new Set(ids).size!==ids.length) er.push("שתי מפות או יותר באותו מזהה (id)."); }
+  for(const r of b.rooms||[]) if(r&&r.map!=null&&!MS.some(m=>m.id===r.map)) wn.push(`חדר ${r.id} משויך למפה "${r.map}", שלא קיימת בספר.`);
+  st.pins=0; st.regions=0; const allReg=new Set();
+  MS.forEach((M,i)=>{
+    if(!M.file) wn.push(`אין מפה למנחה${on(M,i)}.`);
+    else if(!has(M.file)) wn.push(`תמונת מפת המנחה${on(M,i)} (${baseName(M.file)}) לא נמצאה, ולכן היא תישמר בלי מפה למנחה.`);
+    const pins=Object.keys(M.pins||{}); st.pins+=pins.length; const bad=pins.filter(k=>!R.has(k)); if(bad.length) wn.push(`סיכות במפה${on(M,i)} לחדרים שלא קיימים: ${bad.join(", ")}.`);
     const P=M.players;
-    if(!P) wn.push("אין מפה לשחקנים: השחקנים לא יראו מפת מבוך בהרפתקה הזו.");
-    else{ if(!has(P.file)) wn.push(`תמונת מפת השחקנים (${baseName(P.file||"")}) לא נמצאה, ולכן לשחקנים לא תהיה מפה.`);
-      const rg=Object.keys(P.regions||{}); st.regions=rg.length; const bad2=rg.filter(k=>!R.has(k)); if(bad2.length) wn.push(`אזורים במפת השחקנים לחדרים שלא קיימים: ${bad2.join(", ")}.`);
-      const noReg=[...R].filter(k=>!(P.regions||{})[k]); if(noReg.length&&rg.length) wn.push(`חדרים שלא יופיעו במפת השחקנים (אין להם אזור): ${noReg.join(", ")}.`);
-      for(const x of P.patches||[]) if(!has(x.file)) wn.push(`תמונת התוספת לחדר ${x.room} (${baseName(x.file||"")}) לא נמצאה.`); } }
-  const refs=imgRefs(b), miss=refs.filter(p=>!has(p)&&!(M&&(p===M.file||(M.players&&(p===M.players.file||(M.players.patches||[]).some(x=>x.file===p))))));
+    if(!P) wn.push(`אין מפה לשחקנים${on(M,i)}: ${many?"השחקנים לא יראו את המפה הזו":"השחקנים לא יראו מפת מבוך בהרפתקה הזו"}.`);
+    else{ if(!has(P.file)) wn.push(`תמונת מפת השחקנים${on(M,i)} (${baseName(P.file||"")}) לא נמצאה, ולכן לשחקנים לא תהיה ${many?"המפה הזו":"מפה"}.`);
+      const rg=Object.keys(P.regions||{}); st.regions+=rg.length; rg.forEach(k=>allReg.add(k)); const bad2=rg.filter(k=>!R.has(k)); if(bad2.length) wn.push(`אזורים במפת השחקנים${on(M,i)} לחדרים שלא קיימים: ${bad2.join(", ")}.`);
+      for(const x of P.patches||[]) if(!has(x.file)) wn.push(`תמונת התוספת לחדר ${x.room}${on(M,i)} (${baseName(x.file||"")}) לא נמצאה.`); } });
+  const noReg=[...R].filter(k=>!allReg.has(k)); if(noReg.length&&allReg.size) wn.push(`חדרים שלא יופיעו במפת השחקנים (אין להם אזור): ${noReg.join(", ")}.`);
+  if(many) st.maps=MS.length;
+  const mapFiles=new Set(MS.flatMap(M=>[M.file,...(M.players?[M.players.file,...(M.players.patches||[]).map(x=>x.file)]:[])]).filter(Boolean));
+  const refs=imgRefs(b), miss=refs.filter(p=>!has(p)&&!mapFiles.has(p));
   if(miss.length) wn.push(`תמונות נוספות שהספר מפנה אליהן ולא נמצאו: ${miss.map(baseName).join(", ")}.`);
   const big=Object.values(e.images).filter(d=>String(d).length>=900000).length; if(big) wn.push(big===1?"תמונה אחת גדולה מהמותר ותוקטן בשמירה.":`${big} תמונות גדולות מהמותר ויוקטנו בשמירה.`);
   Object.assign(st,{rooms:R.size,mons,tre,trp,ev,goals:(b.goals||[]).length,imgs:refs.filter(has).length});
@@ -5610,10 +5666,12 @@ async function libCheck(e){
 }
 /* what is saved: references to pictures that were not found are dropped, so nothing points at a missing file */
 function libClean(e){
-  const b=JSON.parse(JSON.stringify(e.book)), has=p=>!!(p&&e.images[p]), M=b.map;
-  if(M){ if(M.file&&!has(M.file)){ delete M.file; delete M.pins; }
+  const b=JSON.parse(JSON.stringify(e.book)), has=p=>!!(p&&e.images[p]);
+  const MS=bookMaps(b).map(M=>{ M=JSON.parse(JSON.stringify(M)); if(M.file&&!has(M.file)){ delete M.file; delete M.pins; }
     if(M.players){ if(!has(M.players.file)) delete M.players; else if(M.players.patches) M.players.patches=M.players.patches.filter(x=>has(x.file)); }
-    if(!M.file&&!M.players) delete b.map; }
+    return M; }).filter(M=>M.file||M.players);
+  const multi=Array.isArray(b.maps); setBookMaps(b,MS); if(multi&&b.map){ b.maps=[Object.assign({id:MS[0].id||"m1",name:MS[0].name||""},b.map)]; delete b.map; }   /* a book that names its maps keeps them named */
+  for(const r of b.rooms||[]) if(r&&r.map!=null&&!bookMaps(b).some(m=>m.id===r.map)) delete r.map;
   const out=JSON.parse(JSON.stringify(b),(k,v)=>typeof v==="string"&&v.length<300&&!/\s/.test(v)&&IMG_RE.test(v)&&!has(v)?"":v);
   const imgs={}; for(const p of imgRefs(out)) imgs[p]=e.images[p]; return {book:out,images:imgs};
 }
@@ -5630,7 +5688,7 @@ function libPrevHTML(){
   return `<div class="lib-prev"><h4>בדיקה לפני שמירה</h4>${LIB_PREV.map(e=>{ const b=e.book||{}, R=e.report, S=R.st;
     return `<div class="lib-pc${R.errs.length?" bad":""}"><b>${esc(b.title||"בלי שם")}</b> <span class="muted small"><bdi>${esc(b.id||"?")}</bdi> · ${esc(e.file)}</span>
       ${b.source||b.levels?`<div class="muted small">${esc([b.source,b.levels].filter(Boolean).join(" · "))}</div>`:""}
-      ${S.rooms?`<div class="small">${S.rooms} חדרים · ${S.mons} מפלצות · ${S.tre} פריטי אוצר · ${S.trp} מלכודות · ${S.ev} אירועים · ${S.goals} מטרות · ${S.imgs} תמונות${S.pins?` · ${S.pins} סיכות במפה`:""}${S.regions?` · ${S.regions} אזורים במפת השחקנים`:""}</div>`:""}
+      ${S.rooms?`<div class="small">${S.rooms} חדרים · ${S.mons} מפלצות · ${S.tre} פריטי אוצר · ${S.trp} מלכודות · ${S.ev} אירועים · ${S.goals} מטרות · ${S.imgs} תמונות${S.maps?` · ${S.maps} מפות`:""}${S.pins?` · ${S.pins} סיכות ${S.maps?"במפות":"במפה"}`:""}${S.regions?` · ${S.regions} אזורים במפת השחקנים`:""}</div>`:""}
       ${R.errs.length?`<ul class="lib-er">${R.errs.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
       ${R.warns.length?`<ul class="lib-wn">${R.warns.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
       ${!R.errs.length&&!R.warns.length?`<p class="small">הכול תקין.</p>`:""}</div>`; }).join("")}
@@ -5643,12 +5701,12 @@ async function libDownload(id){
     const raw=QRAW[id]; if(!raw){ toast("אין לך גישה לספר המלא"); return; }
     const keys=new Set(); JSON.stringify(raw,(k,v)=>{ if(typeof v==="string"&&/^img:[pd]\d+$/.test(v)) keys.add(v.slice(4)); return v; });
     const ext=d=>{ const m=/^data:image\/(\w+)/.exec(d||""); return m?(m[1]==="jpeg"?"jpg":m[1]):"jpg"; };
-    const M=raw.map||{}, P=M.players||{}, images={}, path={};
+    const MS=bookMaps(raw), many=Array.isArray(raw.maps), images={}, path={};
     for(const k of keys){ const ck=id+"/"+k; let d=IMG_CACHE[ck];
       if(!d){ const sn=await dbRef.doc("books/"+id+"/"+(k[0]==="p"?"pimg":"dimg")+"/"+k).get(); d=sn.exists?sn.data().data:""; }
       if(!d) continue;
-      const pt=(P.patches||[]).find(x=>x.file==="img:"+k);
-      const name="img:"+k===M.file?`${id}-map`:"img:"+k===P.file?`${id}-map-players`:pt&&pt.room!=null?`${id}-room${pt.room}`:`${id}-${k}`;
+      const ref="img:"+k, M=MS.find(m=>m.file===ref||(m.players&&(m.players.file===ref||(m.players.patches||[]).some(x=>x.file===ref)))), P=(M&&M.players)||{}, pt=(P.patches||[]).find(x=>x.file===ref), mk=M&&many?`-${M.id}`:"";
+      const name=M&&ref===M.file?`${id}${mk}-map`:ref===P.file?`${id}${mk}-map-players`:pt&&pt.room!=null?`${id}-room${pt.room}`:`${id}-${k}`;
       path[k]=`books/${name}.${ext(d)}`; images[path[k]]=d; }
     const book=JSON.parse(JSON.stringify(raw),(kk,v)=>typeof v==="string"&&/^img:[pd]\d+$/.test(v)?(path[v.slice(4)]||""):v);
     const blob=new Blob([JSON.stringify({format:"sw-adventure",version:1,books:[{book,images}]})],{type:"application/json"});
@@ -5780,7 +5838,7 @@ function qTop(b){
   }
   if(b&&(b.flags||[]).length) h+=`<div class="q-goals"><span class="muted small">אירועים:</span>${b.flags.map(f=>`<button class="chip q-flag" data-q="flag" data-id="${esc(f.id)}" aria-pressed="${!!s.flags[f.id]}" title="${esc(f.page||"")}">${s.flags[f.id]?"⚑ ":""}${esc(f.name)}</button>`).join("")}</div>`;
   if(b) h+=`<div class="q-time"><span class="num small">${clockTxt()}</span>${lightChip()}<button class="btn small" data-q="time" data-n="600" title="תור = 10 דקות (מ 35)">+ 10 ד׳</button></div>`;
-  return h+`${b&&b.map&&b.map.file?`<button class="btn small" data-q="map" aria-pressed="${QMAP}">🗺 ${QMAP?"סגירת המפה":"מפה"}</button>`:""}<a class="btn small" href="#adv">למעקב ההרפתקה ←</a></div>`;
+  return h+`${b&&qHasMap(b)?`<button class="btn small" data-q="map" aria-pressed="${QMAP}">🗺 ${QMAP?"סגירת המפה":"מפה"}</button>`:""}<a class="btn small" href="#adv">למעקב ההרפתקה ←</a></div>`;
 }
 function qList(b){
   const s=qs(b.id);
@@ -5853,8 +5911,9 @@ function qRoom(b,r){
 }
 /* the adventure map with a clickable pin on every room, colored by its state */
 function qMap(b){
-  const s=qs(b.id), M=b.map;
-  return `<article class="q-room q-mapbox"><div class="q-rh"><h2>מפה ${M.page?`<small class="muted">${esc(M.page)}</small>`:""}</h2><span class="q-zoom"><button class="btn small" data-q="zoom" data-d="-1" aria-label="הקטנה" ${QZOOM<=1?"disabled":""}>−</button><span class="num small">${Math.round(QZOOM*100)}%</span><button class="btn small" data-q="zoom" data-d="1" aria-label="הגדלה" ${QZOOM>=4?"disabled":""}>+</button>${QZOOM>1?`<button class="btn small ghost" data-q="zoom" data-d="0">גודל מלא</button>`:""}</span><span class="muted small">לחיצה על מספר פותחת את החדר</span>${canEditBook(b.id)&&MODE==="dm"?`<button class="btn small ghost" data-q="mapedit" title="עריכת הסיכות, אזורי החדרים ותמונות המפה">✎ עריכת המפה</button>`:""}</div>
+  const s=qs(b.id), ms=bookMaps(b).filter(m=>m.file), M=ms.find(m=>m.id===QMAPI)||ms.find(m=>m.id===roomMapId(b,s.cur))||ms[0];
+  const pick=ms.length>1?`<select data-qc="mapi" aria-label="איזו מפה">${ms.map((m,i)=>`<option value="${esc(m.id)}"${m===M?" selected":""}>${esc(mapName(m,bookMaps(b).indexOf(m)))}</option>`).join("")}</select>`:"";
+  return `<article class="q-room q-mapbox"><div class="q-rh"><h2>${ms.length>1?"":"מפה "}${pick} ${M.page?`<small class="muted">${esc(M.page)}</small>`:""}</h2><span class="q-zoom"><button class="btn small" data-q="zoom" data-d="-1" aria-label="הקטנה" ${QZOOM<=1?"disabled":""}>−</button><span class="num small">${Math.round(QZOOM*100)}%</span><button class="btn small" data-q="zoom" data-d="1" aria-label="הגדלה" ${QZOOM>=4?"disabled":""}>+</button>${QZOOM>1?`<button class="btn small ghost" data-q="zoom" data-d="0">גודל מלא</button>`:""}</span><span class="muted small">לחיצה על מספר פותחת את החדר</span>${canEditBook(b.id)&&MODE==="dm"?`<button class="btn small ghost" data-q="mapedit" title="עריכת הסיכות, אזורי החדרים ותמונות המפה">✎ עריכת המפה</button>`:""}</div>
    <div class="q-map" id="qMapView"><div class="q-mapin" style="width:${QZOOM*100}%"><img src="${esc(M.file)}" alt="מפת ${esc(b.title)}">${Object.entries(M.pins||{}).map(([id,[x,y]])=>{const r=(b.rooms||[]).find(q=>q.id===id); if(!r) return ""; const rs=roomSt(b.id,id), left=qMonLeft(b,r);
      return `<button class="q-pin st-${rs.st||"none"}${s.cur===id?" sel":""}" style="left:${x}%;top:${y}%" data-q="room" data-id="${esc(id)}" title="${esc(id+" · "+r.name+" · "+Q_ST[rs.st])}" aria-label="חדר ${esc(id)}: ${esc(r.name)}">${esc(id)}${left?`<i>⚔${left}</i>`:""}</button>`;}).join("")}</div></div>
    <p class="muted small"><span class="q-lg none"></span> לא נחקר <span class="q-lg seen"></span> ביקרו <span class="q-lg clear"></span> נוקה · ⚔ מפלצות שנותרו${M.note?` · ${esc(M.note)}`:""}</p></article>`;
@@ -5868,7 +5927,7 @@ function renderMbBook(b){
   if(!b){el.innerHTML=`<b class="mb-an">ספר ההרפתקה</b><span class="mb-st">לא נבחרה הרפתקה</span>`;return;}
   const s=qs(b.id), rooms=b.rooms||[], seen=rooms.filter(r=>roomSt(b.id,r.id).st).length, clear=rooms.filter(r=>roomSt(b.id,r.id).st==="clear").length;
   const left=rooms.reduce((a,r)=>a+qMonLeft(b,r),0), goals=(b.goals||[]), done=goals.filter(g=>s.goals[g.id]).length, room=rooms.find(r=>r.id===s.cur);
-  el.innerHTML=`<b class="mb-an">${esc(b.title)}</b>${b.map&&b.map.file?`<button class="btn small" data-mbq="map" aria-pressed="${QMAP}">🗺 ${QMAP?"סגירת המפה":"מפה"}</button>`:""}
+  el.innerHTML=`<b class="mb-an">${esc(b.title)}</b>${qHasMap(b)?`<button class="btn small" data-mbq="map" aria-pressed="${QMAP}">🗺 ${QMAP?"סגירת המפה":"מפה"}</button>`:""}
     ${room?`<span class="tag mine">חדר ${esc(room.id)}: ${esc(room.name)}</span>`:""}
     <span class="mb-at num">${clockTxt()}</span><button class="btn small" data-mbq="time">+ 10 ד׳</button>${lightChip()}
     <span class="mb-st num">ביקרו ${seen}/${rooms.length} · נוקו ${clear} · ⚔ ${left} מפלצות נותרו${goals.length?` · מטרות ${done}/${goals.length}`:""} · קופת נק״ן ${(Number(adv().xpPool)||0).toLocaleString("he-IL")}</span>`;
@@ -5887,7 +5946,7 @@ function renderQuest(){
   if(!b){ root.innerHTML=qTop(null)+(QERR?`<p class="dn">${esc(QERR)}</p>`:`<p class="muted q-empty">בחרו הרפתקה מהרשימה. כל הרפתקה שומרת בנפרד את מצב החדרים, המפלצות, האוצר והמטרות.</p>`); return; }
   const s=qs(b.id), room=(b.rooms||[]).find(r=>r.id===s.cur);
   const scroll=$("qDetail")?$("qDetail").scrollTop:0, sameRoom=root.dataset.cur===String(s.cur)+(QMAP?"m":"");
-  root.innerHTML=qTop(b)+`<div class="q-body">${qList(b)}<div id="qDetail" class="q-detail">${QMAP&&b.map&&b.map.file?qMap(b):room?qRoom(b,room):qIntro(b)}</div></div>`;
+  root.innerHTML=qTop(b)+`<div class="q-body">${qList(b)}<div id="qDetail" class="q-detail">${QMAP&&qHasMap(b)?qMap(b):room?qRoom(b,room):qIntro(b)}</div></div>`;
   root.dataset.cur=String(s.cur)+(QMAP?"m":"");
   if(sameRoom) $("qDetail").scrollTop=scroll;
 }
@@ -5931,7 +5990,7 @@ function questInit(){
     if(!b) return;
     const s=qs(b.id), room=(b.rooms||[]).find(r=>r.id===s.cur), rs=room?roomSt(b.id,room.id):null, i=Number(t.dataset.i);
     switch(act){
-      case "map": QMAP=!QMAP; renderQuest(); $("qDetail")&&($("qDetail").scrollTop=0); if(QMAP) qMapFocus(); return;
+      case "map": QMAP=!QMAP; if(QMAP) QMAPI=roomMapId(b,s.cur); renderQuest(); $("qDetail")&&($("qDetail").scrollTop=0); if(QMAP) qMapFocus(); return;
       case "edit": edOpen(b.id,"run",t.dataset.rid); return;
       case "mapedit": { const go=()=>{ if(!QRAW[b.id]) return toast("אין לך גישה לספר המלא"); ED={id:b.id,mode:"run",sel:s.cur||"__intro",edit:false}; meOpen(); };
         if(QRAW[b.id]) go(); else { toast("טוען את הספר…"); delete QBOOKS[b.id]; qLoadBook(b.id).then(go); } return; }
@@ -5976,8 +6035,8 @@ function questInit(){
     }
     schedule(); renderQuest(); renderAll();
   });
-  root.addEventListener("change",e=>{const t=e.target; if(t.dataset.qc==="active"){qst().active=t.value||null; QERR=""; QMAP=false; schedule(); renderQuest();}});
-  $("mbBook").addEventListener("click",e=>{const t=e.target.closest("[data-mbq]"); if(!t) return; if(t.dataset.mbq==="map"){QMAP=!QMAP; renderQuest(); $("qDetail")&&($("qDetail").scrollTop=0); if(QMAP) qMapFocus();}
+  root.addEventListener("change",e=>{const t=e.target; if(t.dataset.qc==="mapi"){ QMAPI=t.value; QZOOM=1; renderQuest(); return; } if(t.dataset.qc==="active"){qst().active=t.value||null; QERR=""; QMAP=false; schedule(); renderQuest();}});
+  $("mbBook").addEventListener("click",e=>{const t=e.target.closest("[data-mbq]"); if(!t) return; if(t.dataset.mbq==="map"){QMAP=!QMAP; if(QMAP){ const b=QBOOKS[qst().active]; if(b) QMAPI=roomMapId(b,qs(b.id).cur); } renderQuest(); $("qDetail")&&($("qDetail").scrollTop=0); if(QMAP) qMapFocus();}
     if(t.dataset.mbq==="time"){advTime(600); schedule(); renderQuest();}});
   root.addEventListener("input",e=>{const t=e.target; if(t.dataset.qn==null) return; const q=qst(); if(!q.active) return; roomSt(q.active,t.dataset.qn).notes=t.value; schedule();});
 }
