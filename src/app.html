@@ -1722,7 +1722,8 @@ async function gmJoin(raw){
   try{ const sn=await dbRef.doc("games/"+code).get();
     if(!sn.exists){ GBUSY=false; renderGame(); err("לא נמצא משחק עם הקוד הזה"); return; }
     try{ localStorage.removeItem("sw-game-"+code); }catch(e){}   /* start from the game itself, not an old copy on this device */
-    GBUSY=false; await switchGame(code); toast("התחברת למשחק "+(gmMeta(sn.data()).name||isoCode(code)));
+    GBUSY=false; await switchGame(code); $("backupPanel").hidden=true; $("backupBtn").setAttribute("aria-expanded","false");   /* joined: back to the game itself */
+    toast("התחברת למשחק "+(gmMeta(sn.data()).name||isoCode(code)));
   }catch(e){ GBUSY=false; renderGame(); err("ההתחברות נכשלה. נסו שוב"); }
 }
 function gmLeave(){
