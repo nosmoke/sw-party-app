@@ -212,6 +212,8 @@ input[type=number],input[type=text],input[type=search],select,textarea{backgroun
 .copybox{margin-top:10px}
 /* player / DM modes */
 .app.player .dm-only{display:none!important}
+#giftBtn{flex-basis:100%;margin-top:6px}
+.q-qty input{width:4.2em}.q-qty{display:inline-flex}
 .app.player #mbBook,.app.player #bkSec,.app.player .gm-dm{display:none!important}
 .backup .set-h{margin:0 0 4px;font-size:1.05rem}
 .backup .set-sec{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
@@ -974,6 +976,7 @@ header.top .btn.ico{min-width:36px;padding-inline:8px;font-size:1rem;line-height
       <div class="foot">
         <button class="btn small ghost" id="resetBtn">איפוס הסל</button>
         <button class="btn primary" id="buyBtn">רכישת הסל</button>
+        <button class="btn dm-only" id="giftBtn" title="מצב מנחה: החפצים שבסל עוברים לדמות בלי לשלם">🎁 העברה לדמות בלי תשלום (מנחה)</button>
       </div>
       <section class="owned" aria-labelledby="invH">
         <h2 id="invH"><span>ברשות <span id="invWho"></span></span> <small class="num" id="invCount"></small></h2>
@@ -2735,7 +2738,7 @@ function renderCart(){
     li.appendChild(cell); cl.appendChild(li);
   }
   const it=invTotals(c), afford=purse(c)-t.cost;
-  $("buyBtn").disabled=!c.cart.length; $("buyBtn").textContent=c.cart.length?`רכישת הסל · ${fmtGp(t.cost)} מ"ז`:"רכישת הסל";
+  $("giftBtn").disabled=!c.cart.length; $("buyBtn").disabled=!c.cart.length; $("buyBtn").textContent=c.cart.length?`רכישת הסל · ${fmtGp(t.cost)} מ"ז`:"רכישת הסל";
   $("buyBtn").classList.toggle("bad",c.cart.length>0&&afford<0);
   $("invWho").textContent=c.name||"בלי שם"; $("invCount").textContent=it.n?`${it.n} פריטים · ${kgTxt(it.wt)} ק"ג`:"";
   const inv=$("inv"); inv.innerHTML="";
@@ -2785,6 +2788,17 @@ function buyCart(){
     }
     c.spent=(Number(c.spent)||0)+t.cost; c.cart=[];
     schedule(); renderAll(); toast("הסל נרכש. החפצים ברשות הדמות");
+  });
+}
+/* DM only: the cart goes to the character for free (found, given, a reward) */
+function giftCart(){
+  const c=cur(); if(MODE!=="dm"||!c.cart.length) return; const t=totals(c);
+  ask("להעביר בלי תשלום?",`${t.n} פריטים יעברו לרשות ${c.name} בלי לשלם. הכסף בארנק לא ישתנה.`,"העברה",()=>{
+    const names=[];
+    for(const l of c.cart){ const ex=!l.custom&&c.inv.find(x=>!x.custom&&x.ref===l.ref);
+      if(ex) ex.qty+=l.qty; else c.inv.push(Object.assign({},l,{key:uid()})); names.push(l.qty>1?`${l.name} ×${l.qty}`:l.name); }
+    c.cart=[]; if(advRunning()) alog(`${c.name} ${G(c,"קיבל","קיבלה")} מהמנחה: ${names.join(", ")}`);
+    schedule(); renderAll(); toast(`החפצים עברו לרשות ${c.name} בלי תשלום`);
   });
 }
 function renderAll(){renderTabs();renderPanel();renderStatus();renderCatalog();renderKits();renderCart();if(!$("copyBox").hidden)fillCopy();renderSheet();renderAdv();renderQuest();renderMap();applyLock();}
@@ -3236,7 +3250,7 @@ $("delChar").onclick=()=>{
     state.current=state.chars[Math.max(0,i-1)].id; schedule(); renderAll(); toast("הדמות נמחקה");
   });
 };
-$("buyBtn").onclick=buyCart;
+$("buyBtn").onclick=buyCart; $("giftBtn").onclick=giftCart;
 $("resetBtn").onclick=()=>{ if(!cur().cart.length) return; ask("לרוקן את הסל?",`כל ${totals(cur()).n} הפריטים של ${cur().name} יוסרו. הכסף והכוח נשארים.`,"ריקון הסל",()=>{cur().cart=[];schedule();renderAll();toast("הסל רוקן");}); };
 
 function fillCopy(){
@@ -5538,8 +5552,10 @@ function qAdj(b,room){
 }
 const qMonLeft=(b,room)=>{const rs=roomSt(b.id,room.id);return qAdj(b,room).mons.reduce((a,m)=>a+Math.max(0,(m.count||1)-(rs.killed[m.name]||0)),0);};
 /* give a found item to a character: catalog items become normal owned lines (no money spent), others a custom line */
-function giveItem(c,t){
-  const it=t.ref&&BY[t.ref], qty=Math.max(1,Number(t.qty)||1);
+/* how much of a treasure was taken: legacy marks are a name (all of it), split ones {n, by:[[name,qty],...]} */
+const tookSplit=x=>x&&typeof x==="object"?{n:Number(x.n)||0,by:Array.isArray(x.by)?x.by:[]}:{n:0,by:[]};
+function giveItem(c,t,n){
+  const it=t.ref&&BY[t.ref], qty=n||Math.max(1,Number(t.qty)||1);
   if(it){
     const ex=c.inv.find(l=>!l.custom&&l.ref===it.id);
     if(ex){ex.qty+=qty;return;}
@@ -5617,10 +5633,13 @@ function qRoom(b,r){
       return `<p class="q-hit"><span>${t.hits.all?"כל מי שבחדר":t.hits.first>1?`${t.hits.first} הראשונים בסדר ההליכה`:"הראשון בסדר ההליכה"}${t.hits.note?` (${esc(t.hits.note)})`:""}:</span>${v.map(c=>t.dmg?`<button class="btn small" data-q="thit" data-i="${i}" data-id="${c.id}" title="אם נכשל בהצלה">${esc(c.name)}: ${t.dmg}</button>${t.hits.half?`<button class="btn small ghost" data-q="thit" data-i="${i}" data-id="${c.id}" data-half="1" title="הצליח בהצלה: חצי נזק">½</button>`:""}`:`<b>${esc(c.name)}</b>`).join(" ")}</p>`;})()}<div class="acts">${t.dmg?`<button class="btn small" data-q="tdmg" data-i="${i}">גלגול נזק ${t.dmg}</button>`:""}<button class="btn small${rs.traps[i]?"":" primary"}" data-q="trap" data-i="${i}" aria-pressed="${!!rs.traps[i]}">${rs.traps[i]?"✓ התמודדו":"התמודדו"}${t.xp?` · ${t.xp} נק״ן`:""}</button></div></div>`).join("")}`;
   }
   if((r.treasure||[]).length){
-    h+=`<h3>אוצר</h3>${r.treasure.map((t,i)=>{const took=rs.took[i];
-      return `<div class="q-t${took?" done":""}"><b>${esc(t.name)}</b>${t.text?`<p class="small">${esc(t.text)}</p>`:""}<div class="acts">${took?`<span class="small">✓ ${esc(took)}</span><button class="btn small ghost" data-q="untake" data-i="${i}">ביטול הסימון</button>`:
+    /* an item of several units (spears, rations) can be shared out: each take moves some units to one character */
+    h+=`<h3>אוצר</h3>${r.treasure.map((t,i)=>{const took=rs.took[i], tot=t.gp!=null?1:Math.max(1,Number(t.qty)||1), sp=tookSplit(took), left=Math.max(0,tot-sp.n), done=!!took&&(t.gp!=null||typeof took==="string"||left<=0);
+      const by=typeof took==="string"?esc(took):sp.by.map(([nm,q])=>`${esc(nm)}${tot>1?` ×${q}`:""}`).join(", ");
+      return `<div class="q-t${done?" done":""}"><b>${esc(t.name)}</b>${tot>1?` <span class="muted small">(${tot} יחידות${!done&&sp.n?`, נשארו ${left}`:""})</span>`:""}${t.text?`<p class="small">${esc(t.text)}</p>`:""}<div class="acts">${took?`<span class="small">✓ ${by}</span>`:""}
+        ${done?`<button class="btn small ghost" data-q="untake" data-i="${i}">ביטול הסימון</button>`:
         t.gp!=null?`<button class="btn small primary" data-q="gold" data-i="${i}">חלוקה לחבורה · ${t.gp} מ״ז</button>`:
-        `<select data-qc="who" data-i="${i}" aria-label="מי לוקח">${who}</select><button class="btn small primary" data-q="take" data-i="${i}">לקיחה</button>`}</div></div>`;}).join("")}`;
+        `<select data-qc="who" data-i="${i}" aria-label="מי לוקח">${who}</select>${tot>1?`<label class="q-qty"><input type="number" data-qc="n" data-i="${i}" min="1" max="${left}" value="${left}" aria-label="כמה יחידות"></label>`:""}<button class="btn small primary" data-q="take" data-i="${i}">לקיחה</button>${took?`<button class="btn small ghost" data-q="untake" data-i="${i}">ביטול</button>`:""}`}</div></div>`;}).join("")}`;
   }
   for(const [ti,tb] of (r.tables||[]).entries()){
     h+=`<h3>${esc(tb.name)} <small class="muted">${esc(tb.die)}${tb.page?` · ${esc(tb.page)}`:""}</small></h3><table class="q-tab"><tbody>${tb.rows.map(([a,z,txt])=>`<tr><td class="num">${a===z?a:a+"–"+z}</td><td>${esc(txt)}</td></tr>`).join("")}</tbody></table><button class="btn small" data-q="roll" data-i="${ti}">גלגול ${esc(tb.die)}</button>`;
@@ -5741,7 +5760,13 @@ function questInit(){
         return;}
       case "gold": {const tr=room.treasure[i]; splitGold(tr.gp,()=>{rs.took[i]="חולק לחבורה"; schedule(); renderQuest();}); return;}
       case "take": {const tr=room.treasure[i], sel=root.querySelector(`select[data-qc="who"][data-i="${i}"]`), c=sel&&state.chars.find(x=>x.id===sel.value); if(!c) return;
-        giveItem(c,tr); rs.took[i]=c.name; alog(`${c.name} ${G(c,"לקח","לקחה")}: ${tr.name} (${RREF(room.id)})`); toast(`${tr.name} עבר לרשות ${c.name}`); break;}
+        const tot=Math.max(1,Number(tr.qty)||1);
+        if(tot<=1){ giveItem(c,tr); rs.took[i]=c.name; alog(`${c.name} ${G(c,"לקח","לקחה")}: ${tr.name} (${RREF(room.id)})`); toast(`${tr.name} עבר לרשות ${c.name}`); break; }
+        const sp=tookSplit(rs.took[i]), left=tot-sp.n, ni=root.querySelector(`input[data-qc="n"][data-i="${i}"]`), n=Math.min(left,Math.max(1,Math.floor(Number(ni&&ni.value)||left)));
+        if(left<=0) return;
+        giveItem(c,tr,n); const by=sp.by.slice(), j=by.findIndex(x=>x[0]===c.name); if(j>=0) by[j]=[c.name,by[j][1]+n]; else by.push([c.name,n]);
+        rs.took[i]={n:sp.n+n,by};
+        alog(`${c.name} ${G(c,"לקח","לקחה")}: ${tr.name}${n<tot?` (${n} מתוך ${tot})`:""} (${RREF(room.id)})`); toast(`${n} מתוך ${tot} עברו לרשות ${c.name}${left-n>0?`. נשארו ${left-n}`:""}`); break;}
       case "untake": ask("לבטל את הסימון?","הסימון יוסר מהחדר. החפץ או הכסף לא יוסרו מהדמות; אם צריך, מורידים אותם ידנית בחנות.","ביטול",()=>{delete rs.took[i]; schedule(); renderQuest();}); return;
       case "roll": {const tb=room.tables[i], r=rollExpr(tb.die); if(!r) return; const row=tb.rows.find(([a,z])=>r.t>=a&&r.t<=z); const msg=`${tb.name}: ${r.t}${row?` · ${row[2]}`:""}`; alog(msg); toast(msg); break;}
       default: return;
