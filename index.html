@@ -2815,7 +2815,9 @@ function giftCart(){
     schedule(); renderAll(); toast(`החפצים עברו לרשות ${c.name} בלי תשלום`);
   });
 }
-function renderAll(){renderTabs();renderPanel();renderStatus();renderCatalog();renderKits();renderCart();if(!$("copyBox").hidden)fillCopy();renderSheet();renderAdv();renderQuest();renderMap();applyLock();}
+/* every part draws on its own: an error in one must not leave the others showing old data (another game's, after a switch) */
+function renderAll(){ for(const f of [renderTabs,renderPanel,renderStatus,renderCatalog,renderKits,renderCart,()=>{if(!$("copyBox").hidden)fillCopy();},renderSheet,renderAdv,renderQuest,renderMap,applyLock]){ try{ f(); }catch(e){ console.error("render",f.name,e); RENDER_ERR=String(e&&e.message||e); } } }
+let RENDER_ERR="";
 
 /* ---------- player / DM mode. Per device; the app always opens in player mode ---------- */
 let MODE="player";
@@ -4578,8 +4580,9 @@ function renderAdv(){
   if(LT_PICK&&$("ltPick")&&[...$("ltPick").options].some(o=>o.value===LT_PICK)) $("ltPick").value=LT_PICK;
   if(PL) $("advParty").innerHTML=pcs.map(c=>`<span class="chip pchip" aria-pressed="true">${esc(c.name||"בלי שם")}${hpTag(c)}</span>`).join("")||'<span class="muted small">אין משתתפים</span>';
   else $("advParty").innerHTML=state.chars.map(c=>{const on=pcs.includes(c);return `<button class="chip pchip" aria-pressed="${on}" data-act="party" data-id="${c.id}" title="${on?"משתתף · לחיצה מוציאה מההרפתקה":"לא משתתף · לחיצה מצרפת"}">${esc(c.name||"בלי שם")}${on?hpTag(c):""}</button>`;}).join("");
-  renderMbAdv();
-  $("advCards").innerHTML=pcs.length?pcs.map(pcCard).join(""):'<p class="muted">בחרו מי משתתף בהרפתקה.</p>';
+  try{ renderMbAdv(); }catch(e){ console.error("mini bar",e); }
+  /* one card that fails to draw must not leave the cards of another game on the screen */
+  $("advCards").innerHTML=pcs.length?pcs.map(c=>{ try{ return pcCard(c); }catch(e){ console.error("card",c&&c.name,e); return `<article class="pc"><b class="pc-n">${esc(c.name||"בלי שם")}</b><p class="warn-t small">הכרטיס לא הוצג בגלל שגיאה: ${esc(String(e&&e.message||e))}</p></article>`; } }).join(""):'<p class="muted">בחרו מי משתתף בהרפתקה.</p>';
   $("advXP").textContent=(Number(a.xpPool)||0).toLocaleString("he-IL");
   $("advEnd").hidden=!a.ending; if(a.ending) $("advEnd").innerHTML=endHTML();
   $("advEndBtn").hidden=!!a.ending;
