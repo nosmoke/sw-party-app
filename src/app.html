@@ -820,31 +820,31 @@ header.top .btn.ico{min-width:36px;padding-inline:8px;font-size:1rem;line-height
 .pk-b{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 8px;min-width:0}
 .pk-b:hover{border-color:var(--accent)}
 .pk-b span{font-size:.78rem;color:var(--muted)}
-/* ---- side menu (wide screens): the top header becomes a menu on the side, which folds to icons ---- */
-.sv-ico,.sv-g,.sv-logo,#sideBtn{display:none}
+/* ---- side menu: the header is a menu on the side. Wide screens: always shown, folds to icons. Narrow: a drawer, opened with ☰ ---- */
+.sv-ico,.sv-g,.sv-logo,#sideBtn,#sideX,.mtop,.mfab,.side-scrim{display:none}
+header.top{position:fixed;inset-block:0;inset-inline-start:0;box-sizing:border-box;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;padding:12px 10px 14px;background:color-mix(in srgb,var(--panel) 94%,transparent);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border-inline-end:1px solid var(--line);overflow:hidden auto;scrollbar-width:thin}
+.brand{display:flex;align-items:center;gap:6px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;flex-wrap:wrap}
+.brand h1{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;font-size:1.2rem;white-space:nowrap;padding:0 2px 4px}
+.sv-logo{display:flex;flex:0 0 40px;height:40px;border-radius:11px;align-items:center;justify-content:center;background:var(--tint);color:var(--accent);border:1px solid var(--line);font-size:1.25rem}
+header.top .views{flex:1 1 100%;flex-direction:column;gap:2px;margin-top:4px}
+header.top .views a{display:flex;align-items:center;gap:11px;min-height:42px;box-sizing:border-box;padding:0 11px;border-radius:10px;font-size:.97rem;color:var(--ink);white-space:nowrap;overflow:hidden}
+header.top .views a:hover{border-color:var(--line);background:var(--sunk)}
+header.top .views a[aria-current=true]{color:var(--accent-ink);background:var(--accent);border-color:transparent}
+.sv-ico{display:block;flex:0 0 20px;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sv-g{display:block;color:var(--muted);font-size:.76rem;font-weight:700;padding:10px 11px 2px;white-space:nowrap}
+/* the order on the side: the party's screens, then the adventure's */
+.views .sv-g1{order:0}.views [data-v=sheet]{order:1}.views [data-v=shop]{order:2}.views .sv-g2{order:3}.views [data-v=adv]{order:4}.views [data-v=map]{order:5}.views [data-v=book]{order:6}
+.minibar .views{display:none}
+header.top .chartabs{flex:0 0 auto;flex-direction:column;overflow:visible;gap:4px;padding:0;border-top:1px solid var(--line);padding-top:8px}
+header.top .ctab{min-width:0;max-width:none;width:100%;box-sizing:border-box}
+header.top .tools{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:auto;margin-inline-start:0;border-top:1px solid var(--line);padding-top:10px;gap:6px}
+header.top .tools .mode-sw{flex:1 1 100%;justify-content:center;box-sizing:border-box}
 @media (min-width:861px){
   :root{--sw:232px}
   html.side-c{--sw:66px}
   body{padding-inline-start:var(--sw);transition:padding-inline-start .2s ease}
   .app{padding-top:10px}
-  header.top{position:fixed;inset-block:0;inset-inline-start:0;width:var(--sw);box-sizing:border-box;z-index:25;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;padding:12px 10px 14px;background:color-mix(in srgb,var(--panel) 94%,transparent);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border-inline-end:1px solid var(--line);overflow:hidden auto;scrollbar-width:thin;transition:width .2s ease}
-  .app.compact header.top{display:flex}
-  .minibar .views{display:none}
-  .brand{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
-  .brand h1{display:flex;align-items:center;gap:10px;font-size:1.2rem;white-space:nowrap;padding:0 2px 4px}
-  .sv-logo{display:flex;flex:0 0 40px;height:40px;border-radius:11px;align-items:center;justify-content:center;background:var(--tint);color:var(--accent);border:1px solid var(--line);font-size:1.25rem}
-  header.top .views{flex-direction:column;gap:2px;margin-top:4px}
-  header.top .views a{display:flex;align-items:center;gap:11px;min-height:42px;box-sizing:border-box;padding:0 11px;border-radius:10px;font-size:.97rem;color:var(--ink);white-space:nowrap;overflow:hidden}
-  header.top .views a:hover{border-color:var(--line);background:var(--sunk)}
-  header.top .views a[aria-current=true]{color:var(--accent-ink);background:var(--accent);border-color:transparent}
-  .sv-ico{display:block;flex:0 0 20px;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .sv-g{display:block;color:var(--muted);font-size:.76rem;font-weight:700;padding:10px 11px 2px;white-space:nowrap}
-  /* the order on the side: the party's screens, then the adventure's */
-  .views .sv-g1{order:0}.views [data-v=sheet]{order:1}.views [data-v=shop]{order:2}.views .sv-g2{order:3}.views [data-v=adv]{order:4}.views [data-v=map]{order:5}.views [data-v=book]{order:6}
-  .chartabs{flex:0 0 auto;flex-direction:column;overflow:visible;gap:4px;padding:0;border-top:1px solid var(--line);padding-top:8px}
-  .ctab{min-width:0;max-width:none;width:100%;box-sizing:border-box}
-  header.top .tools{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:auto;margin-inline-start:0;border-top:1px solid var(--line);padding-top:10px;gap:6px}
-  header.top .tools .mode-sw{flex:1 1 100%;justify-content:center;box-sizing:border-box}
+  header.top{width:var(--sw);z-index:25;transition:width .2s ease}
   #sideBtn{display:flex;flex:1 1 100%;align-items:center;justify-content:center;gap:8px;min-height:38px;color:var(--muted)}
   .backup{right:calc(var(--sw) + 16px)}
   /* folded */
@@ -863,12 +863,26 @@ header.top .btn.ico{min-width:36px;padding-inline:8px;font-size:1rem;line-height
   html.side-c #sideBtn{flex:0 0 auto;width:44px;padding:0}
   html.side-c #sideBtn .sv-ico{transform:scaleX(-1)}
 }
+@media (max-width:860px){
+  header.top{width:min(300px,86vw);z-index:46;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));background:var(--surface);box-shadow:0 0 24px rgb(0 0 0 / .35);transform:translateX(calc(100% + 30px));visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s}
+  html.side-m header.top{transform:none;visibility:visible;transition:transform .22s ease}
+  #sideX{display:inline-flex;flex:0 0 auto}
+  .side-scrim{position:fixed;inset:0;z-index:45;border:0;padding:0;margin:0;background:rgb(0 0 0 / .5);cursor:pointer}
+  html.side-m .side-scrim{display:block}
+  .mtop{display:flex;align-items:center;gap:12px;padding-block:12px 4px}
+  .mtop .mt-t{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+  .mtop .mt-t b{font-family:var(--display,inherit);font-size:1.15rem}
+  .mtop .mt-t small{color:var(--muted);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mfab{display:flex;position:fixed;z-index:44;inset-inline-start:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:50px;height:50px;border-radius:50%;align-items:center;justify-content:center;border:0;background:var(--accent);color:var(--accent-ink);box-shadow:0 3px 12px rgb(0 0 0 / .35);cursor:pointer}
+  .mfab[hidden]{display:none}
+  .menu-ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+}
+@media (prefers-reduced-motion:reduce){header.top,body{transition:none!important}}
 /* ---- wide: two independently scrolling columns ---- */
 @media (min-width:861px){
   html,body{height:100%}
   body{overflow:hidden}
   .app{height:100%;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:20px}
-  header.top{grid-column:1/-1}
   .charpanel{grid-column:1;grid-row:2}
   .status{grid-column:2;grid-row:2;align-self:start}
   #leftPane{grid-column:1;grid-row:3;overflow-y:auto;min-height:0;padding-inline-end:6px}
@@ -900,9 +914,13 @@ header.top .btn.ico{min-width:36px;padding-inline:8px;font-size:1rem;line-height
   <filter id="pencil" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="1" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/></filter>
 </defs></svg>
 <div class="app">
-  <header class="top">
+  <div class="mtop" id="mtop"><button class="btn ico" id="sideOpen" aria-label="פתיחת התפריט" aria-expanded="false" aria-controls="topHeader"><svg class="menu-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="mt-t"><b id="mtView">דף הדמות</b><small id="mtSub"></small></div></div>
+  <button class="mfab" id="sideFab" aria-label="פתיחת התפריט" aria-controls="topHeader" hidden><svg class="menu-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button class="side-scrim" id="sideScrim" aria-label="סגירת התפריט" tabindex="-1"></button>
+  <header class="top" id="topHeader">
     <div class="brand">
       <h1><span class="sv-logo" aria-hidden="true">ח</span><span class="sv-t">אפליקציית החבורה</span></h1>
+      <button class="btn small ico" id="sideX" aria-label="סגירת התפריט" title="סגירת התפריט">✕</button>
       <nav class="views" aria-label="מסכים"><span class="sv-g sv-g1">החבורה</span><a href="#sheet" data-v="sheet" title="דף הדמות"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span class="sv-t">דף הדמות</span></a><a href="#shop" data-v="shop" title="חנות הציוד"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="sv-t">חנות הציוד</span></a><span class="sv-g sv-g2">הרפתקה</span><a href="#map" data-v="map" title="מפת מבוך"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg><span class="sv-t">מפת מבוך</span></a><a href="#book" data-v="book" class="dm-only" title="ספר ההרפתקה"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5"/></svg><span class="sv-t">ספר ההרפתקה</span></a><a href="#adv" data-v="adv" title="מעקב הרפתקה"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L18 6M14 4h6v6M20 20L6 6M4 10V4h6"/></svg><span class="sv-t">מעקב הרפתקה</span></a></nav>
     </div>
     <div class="chartabs" id="charTabs" role="tablist" aria-label="דמויות"></div>
@@ -911,7 +929,6 @@ header.top .btn.ico{min-width:36px;padding-inline:8px;font-size:1rem;line-height
     <button class="btn small ico" id="themeBtn" title="מראה: אוטומטי לפי המכשיר, בהיר או כהה"></button>
     <button class="btn small ico dm-only" id="guideBtn" title="מדריך למנחה" aria-label="מדריך למנחה">?</button>
     <button class="btn small ico" id="backupBtn" aria-expanded="false" aria-controls="backupPanel" title="הגדרות" aria-label="הגדרות">⚙</button>
-    <button class="btn small ico" id="collapseBtn" title="מזעור: להשאיר רק שורת סיכום קטנה" aria-label="מזעור">▴</button>
     <button class="btn small" id="sideBtn" aria-expanded="true" title="כיווץ התפריט" aria-label="כיווץ התפריט"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="sv-t">כיווץ התפריט</span></button>
     </div>
   </header>
@@ -976,7 +993,6 @@ header.top .btn.ico{min-width:36px;padding-inline:8px;font-size:1rem;line-height
     <div class="mb-adv" id="mbAdv"></div>
     <div class="mb-adv mb-book" id="mbBook"></div>
     <nav class="views" aria-label="מסכים"><a href="#sheet" data-v="sheet">דף דמות</a><a href="#shop" data-v="shop">חנות</a><a href="#map" data-v="map">מפה</a><a href="#book" data-v="book" class="dm-only">ספר</a><a href="#adv" data-v="adv">הרפתקה</a></nav>
-    <button class="btn small" id="expandBtn" title="להציג שוב את פרטי הדמות והמדים">הרחבה ▾</button>
   </section>
 
   <p class="frozen-note" id="frozenNote" hidden>🔒 יש הרפתקה פעילה. במצב שחקנים אפשר רק לצפות בחנות ובדמויות, בלי לקנות ובלי לשנות. המנחה יכולה לשנות הכול במצב מנחה.</p>
@@ -2753,6 +2769,7 @@ function renderTabs(){
   const sel=box.querySelector("[aria-selected=true]"); if(sel) sel.scrollIntoView({block:"nearest",inline:"nearest"});
   const ms=$("mbChar"); ms.innerHTML=""; for(const c of state.chars) ms.appendChild(Object.assign(document.createElement("option"),{value:c.id,textContent:c.name||"בלי שם"}));
   ms.value=cur().id; ms.onchange=()=>{state.current=ms.value;schedule();renderAll();};
+  try{ mtSync(); }catch(e){}
 }
 function renderPanel(){
   const c=cur();
@@ -3021,6 +3038,7 @@ function guideSpot(sel,txt,hash){
   if(hash==="#book"&&MODE!=="dm"){ toast("ספר ההרפתקה נפתח במצב מנחה"); return; }
   if(hash&&location.hash!==hash){ location.hash=hash; }
   setTimeout(()=>{ const el=sel.split(",").map(x=>document.querySelector(x)).find(x=>x&&x.offsetParent!==null); if(!el){ toast(txt); return; }
+    if(el.closest("#topHeader")) sideM(true);
     el.scrollIntoView({block:"center",behavior:"smooth"}); document.querySelectorAll(".spot").forEach(x=>x.classList.remove("spot")); document.querySelectorAll(".spot-tip").forEach(x=>x.remove());
     el.classList.add("spot"); const tip=document.createElement("div"); tip.className="spot-tip"; tip.textContent=txt; document.body.appendChild(tip);
     const place=()=>{ const r=el.getBoundingClientRect(); tip.style.top=(window.scrollY+r.bottom+8)+"px"; tip.style.left=Math.max(8,Math.min(window.scrollX+r.left,window.scrollX+innerWidth-tip.offsetWidth-8))+"px"; };
@@ -3418,14 +3436,30 @@ setTimeout(()=>fixSigns(document.body),0);
 /* ---------- UI ---------- */
 function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,1800);}
 function syncStatusH(){const el=document.querySelector(".app").classList.contains("compact")?$("minibar"):$("status");document.documentElement.style.setProperty("--status-h",el.offsetHeight+"px");}
-function setCompact(on){document.querySelector(".app").classList.toggle("compact",on);try{localStorage.setItem("sw-shop-compact",on?"1":"0");}catch(e){}syncStatusH();}
-$("collapseBtn").onclick=()=>setCompact(true);
 function sideSet(c,save){ document.documentElement.classList.toggle("side-c",c); const b=$("sideBtn"); const t=c?"פתיחת התפריט":"כיווץ התפריט";
   b.setAttribute("aria-expanded",String(!c)); b.title=t; b.setAttribute("aria-label",t); if(save){ try{ localStorage.setItem("sw-side",c?"c":"o"); }catch(e){} } }
 (()=>{ let v=null; try{ v=localStorage.getItem("sw-side"); }catch(e){} sideSet(v?v==="c":innerWidth<1100,false); })();
 $("sideBtn").onclick=()=>sideSet(!document.documentElement.classList.contains("side-c"),true);
-$("expandBtn").onclick=()=>setCompact(false);
-try{if(localStorage.getItem("sw-shop-compact")==="1")document.querySelector(".app").classList.add("compact");}catch(e){}
+/* narrow screens: the menu is a drawer */
+const NARROW=matchMedia("(max-width:860px)");
+function sideM(open){ const h=document.documentElement; if(open&&!NARROW.matches) open=false; if(h.classList.contains("side-m")===open) return;
+  h.classList.toggle("side-m",open); $("sideOpen").setAttribute("aria-expanded",String(open));
+  if(open){ sideM.back=document.activeElement; setTimeout(()=>{ const a=document.querySelector('#topHeader .views a[aria-current=true]')||$("sideX"); try{ a.focus({preventScroll:true}); }catch(e){} },60); }
+  else if(sideM.back&&sideM.back.focus&&!sideM.back.closest("#topHeader")){ try{ sideM.back.focus({preventScroll:true}); }catch(e){} } }
+$("sideOpen").onclick=()=>sideM(true); $("sideFab").onclick=()=>sideM(true);
+$("sideX").onclick=()=>sideM(false); $("sideScrim").onclick=()=>sideM(false);
+/* a choice in the drawer closes it (the mode switch too: signing in opens its own window) */
+$("topHeader").addEventListener("click",e=>{ if(NARROW.matches&&e.target.closest("a,button")) setTimeout(()=>sideM(false),0); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&document.documentElement.classList.contains("side-m")) sideM(false); });
+NARROW.addEventListener("change",()=>sideM(false));
+/* the round menu button shows once the top bar has scrolled away */
+if("IntersectionObserver" in window) new IntersectionObserver(es=>{ $("sideFab").hidden=es[0].isIntersecting; }).observe($("mtop"));
+/* the phone's top bar: which screen, and whose */
+function mtSync(){ const a=document.querySelector('#topHeader .views a[aria-current=true]'); $("mtView").textContent=a?a.textContent.trim():"אפליקציית החבורה";
+  const v=a&&a.dataset.v; let sub=""; try{ if(v==="sheet"||v==="shop"){ const c=cur(); sub=c?(c.name||"בלי שם")+" · "+cname(c):""; } }catch(e){}
+  $("mtSub").textContent=sub; }
+/* the old "minimize" (a one-line summary instead of the header) is gone: the menu is on the side now */
+try{ localStorage.removeItem("sw-shop-compact"); }catch(e){}
 window.addEventListener("resize",syncStatusH);
 let dlgYes=null;
 function ask(title,text,yesLabel,onYes){
@@ -3871,7 +3905,7 @@ function applyView(){
   app.classList.toggle("v-sheet",v==="sheet"); $("sheetPane").hidden=v!=="sheet";
   app.classList.toggle("v-adv",v==="adv"); $("advPane").hidden=v!=="adv"; $("shopbg").dataset.v=v;
   app.classList.toggle("v-book",v==="book"); $("questPane").hidden=v!=="book"; if(v==="book") safe(renderQuest); if(v==="adv") safe(renderAdv);
-  document.querySelectorAll(".views a").forEach(a=>a.setAttribute("aria-current",String(a.dataset.v===v)));
+  document.querySelectorAll(".views a").forEach(a=>a.setAttribute("aria-current",String(a.dataset.v===v))); try{ mtSync(); }catch(e){}
   safe(renderStatus); if(v==="sheet") safe(sheetFill);
   syncStatusH();
 }
