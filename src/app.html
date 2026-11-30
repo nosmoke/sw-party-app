@@ -10,6 +10,7 @@
   --brass:#b98a2e; --ok:#2f7a4f; --warn:#a86a00; --bad:#b3342b; --note:#3c5f8a;
   --scrim:rgb(20 26 28 / .45);
   --bg-op:.2; --bg-filter:sepia(.25) contrast(.9); --bg-blend:multiply;
+  --bgi-shop:url("shop-bg.jpg"); --bgi-sheet:url("sheet-bg.jpg"); --bgi-adv:url("track-bg.jpg"); --bgi-map:url("map-bg.jpg"); --bgi-book:url("adv-bg.jpg");
   --panel:color-mix(in srgb,var(--surface) 62%,transparent);
   --font-display:"Suez One","Frank Ruhl Libre",Georgia,serif;
   --font-body:"Assistant","Segoe UI",Arial,sans-serif;
@@ -20,17 +21,21 @@
   --bg:#161b1d; --surface:#1f2629; --sunk:#141819; --line:#334045;
   --ink:#e7ebe6; --muted:#9aa8a3; --accent:#e0a84a; --accent-ink:#1a1408; --tint:#2e2818;
   --brass:#d2a24a; --ok:#5fbf86; --warn:#e6a63a; --bad:#ef7a6f; --note:#8db4e2; --scrim:rgb(0 0 0 / .6);
-  --bg-op:.11; --bg-filter:invert(1) sepia(.3) contrast(.9); --bg-blend:screen; --panel:color-mix(in srgb,var(--surface) 70%,transparent); color-scheme:dark}}
+  /* dark mode has its own drawings (already dark), so no inverting */
+  --bg-op:.2; --bg-filter:sepia(.3) contrast(.95); --bg-blend:screen;
+  --bgi-shop:url("shop-bg-dark.jpg"); --bgi-sheet:url("sheet-bg-dark.jpg"); --bgi-adv:url("track-bg-dark.jpg"); --bgi-map:url("map-bg-dark.jpg"); --bgi-book:url("adv-bg-dark.jpg"); --panel:color-mix(in srgb,var(--surface) 70%,transparent); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#161b1d; --surface:#1f2629; --sunk:#141819; --line:#334045;
   --ink:#e7ebe6; --muted:#9aa8a3; --accent:#e0a84a; --accent-ink:#1a1408; --tint:#2e2818;
   --brass:#d2a24a; --ok:#5fbf86; --warn:#e6a63a; --bad:#ef7a6f; --note:#8db4e2; --scrim:rgb(0 0 0 / .6);
-  --bg-op:.11; --bg-filter:invert(1) sepia(.3) contrast(.9); --bg-blend:screen; --panel:color-mix(in srgb,var(--surface) 70%,transparent); color-scheme:dark}
+  /* dark mode has its own drawings (already dark), so no inverting */
+  --bg-op:.2; --bg-filter:sepia(.3) contrast(.95); --bg-blend:screen;
+  --bgi-shop:url("shop-bg-dark.jpg"); --bgi-sheet:url("sheet-bg-dark.jpg"); --bgi-adv:url("track-bg-dark.jpg"); --bgi-map:url("map-bg-dark.jpg"); --bgi-book:url("adv-bg-dark.jpg"); --panel:color-mix(in srgb,var(--surface) 70%,transparent); color-scheme:dark}
 *{box-sizing:border-box}
-#shopbg{position:fixed;inset:0;z-index:0;pointer-events:none;background:url("shop-bg.jpg") center/cover no-repeat;opacity:var(--bg-op);filter:var(--bg-filter);mix-blend-mode:var(--bg-blend)}
-#shopbg[data-v=sheet]{background-image:url("sheet-bg.jpg")}
-#shopbg[data-v=adv]{background-image:url("track-bg.jpg")}
-#shopbg[data-v=map]{background-image:url("map-bg.jpg")}
+#shopbg{position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--bgi-shop) center/cover no-repeat;opacity:var(--bg-op);filter:var(--bg-filter);mix-blend-mode:var(--bg-blend)}
+#shopbg[data-v=sheet]{background-image:var(--bgi-sheet)}
+#shopbg[data-v=adv]{background-image:var(--bgi-adv)}
+#shopbg[data-v=map]{background-image:var(--bgi-map)}
 .app{position:relative;z-index:1}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.45;direction:rtl}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
@@ -415,7 +420,7 @@ svg.d20{width:1.15em;height:1.15em;vertical-align:-.22em;fill:none;stroke:curren
 .app.v-adv #mbBook{display:none!important}
 .app.compact.v-book .q-top{display:none}
 .mb-book .mb-st{font-size:.85rem;color:var(--muted)}
-#shopbg[data-v=book]{background-image:url("adv-bg.jpg")}
+#shopbg[data-v=book]{background-image:var(--bgi-book)}
 .quest{padding-block:12px 44px}
 .q-top{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;box-shadow:0 4px 12px rgb(0 0 0 / .08)}
 .q-pick{display:flex;gap:6px;align-items:center}
@@ -1915,7 +1920,7 @@ function renderGame(){
   box.querySelectorAll("[data-dmx]").forEach(b=>b.onclick=()=>gmSetDms(GMETA.dms.filter(x=>x!==b.dataset.dmx)));
   box.querySelectorAll("[data-gj]").forEach(b=>b.onclick=()=>gmJoin(b.dataset.gj));
   box.querySelectorAll("[data-gd]").forEach(b=>b.onclick=()=>{ const l=admin?GLIST:MYLIST; const g=(Array.isArray(l)?l:[]).find(x=>x.code===b.dataset.gd); gmDelete(b.dataset.gd,g&&g.name); });
-  const sb=$("stRefresh"); if(sb) sb.onclick=statsLoad;
+  statsBind();
   if(google&&online&&(admin?GLIST:MYLIST)==null) gmLoadList();
   /* the manager's lists are read when their tab is opened, not with every opening of the settings (each document is a read) */
   if(admin&&online&&STATS==null&&SET_TAB==="stats") statsLoad();
@@ -2031,22 +2036,30 @@ function visitTouch(force){
 }
 if(EXT){ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") visitTouch(false); }); setInterval(()=>{ if(document.visibilityState==="visible") visitTouch(false); },5*60000); }
 /* the manager's error list: grouped by place and message, newest first; reports older than 60 days are deleted */
-let ERRS=null;
+/* a read that must come from the server: it fails (instead of answering from this page's memory) when the server can't be reached,
+   and gives up after 20 seconds. The message says why, for the manager's lists */
+function srvGet(q){ return Promise.race([q.get({server:true}),new Promise((_,no)=>setTimeout(()=>no(Object.assign(new Error("השרת לא ענה תוך 20 שניות"),{code:"timeout"})),20000))]); }
+function srvErr(e){ const c=String(e&&e.code||""), m=String(e&&e.message||e||"");
+  if(c==="timeout") return "השרת לא ענה תוך 20 שניות.";
+  if(c==="unavailable"||/offline/i.test(m)) return "אין חיבור לשרת של Firebase מהדפדפן הזה.";
+  if(c==="permission-denied") return "השרת סירב לבקשה (הרשאות).";
+  return (c?c+": ":"")+m.slice(0,200); }
+let ERRS=null, ERRS_ERR="";
 function errGroups(){ if(!Array.isArray(ERRS)) return []; const m=new Map();
   for(const r of ERRS){ const k=(r.where||"")+"|"+(r.msg||""); const g=m.get(k)||{k,where:r.where||"",msg:r.msg||"",list:[]}; g.list.push(r); m.set(k,g); }
   return [...m.values()].sort((a,b)=>String(b.list[0].t).localeCompare(String(a.list[0].t))); }
 async function errsLoad(n){
   if(!EXT||!EXT.isAdmin()||!dbRef) return; ERRS="loading"; errsPaint();
-  try{ const q=await dbRef.collection("errs").orderBy("t","desc").limit(n||300).get(); ERRS=q.docs.map(d=>Object.assign({id:d.id},d.data()));
+  try{ const q=await srvGet(dbRef.collection("errs").orderBy("t","desc").limit(n||300)); ERRS_ERR=""; ERRS=q.docs.map(d=>Object.assign({id:d.id},d.data()));
     const old=ERRS.filter(r=>Date.now()-new Date(r.t)>60*864e5); for(const r of old) dbRef.doc("errs/"+r.id).delete().catch(()=>{}); ERRS=ERRS.filter(r=>!old.includes(r)); }
-  catch(e){ console.warn(e); ERRS="error"; }
+  catch(e){ console.warn(e); ERRS="error"; ERRS_ERR=srvErr(e); }
   errsPaint(); renderSetTabs();
 }
 function errsPaint(){ const b=$("gmErrs"); if(!b) return; b.innerHTML=errsHTML(); errsBind(); }
 function errsHTML(){
   let h=`<div class="gm-row"><span class="muted small">שגיאות שקרו אצל מי שמשתמש באפליקציה, מכל המכשירים. כל שגיאה נשלחת פעם אחת בכל כניסה.</span><button class="btn small" id="erRefresh">רענון</button>${Array.isArray(ERRS)&&ERRS.length?`<button class="btn small ghost" id="erClear">מחיקת הכול</button>`:""}</div>`;
   if(ERRS==null||ERRS==="loading") return h+`<p class="muted small">טוען…</p>`;
-  if(ERRS==="error") return h+`<p class="small">לא הצלחתי לטעון את השגיאות. ייתכן שחוקי האבטחה ב־Firebase עוד לא עודכנו.</p>`;
+  if(ERRS==="error") return h+`<p class="small">לא הצלחתי לטעון את השגיאות.${ERRS_ERR?` <b>${esc(ERRS_ERR)}</b>`:""}</p>${netHint()}`;
   const G=errGroups(); if(!G.length) return h+`<p class="muted small">אין שגיאות. 🎉</p>`;
   const names=new Map((Array.isArray(GLIST)?GLIST:[]).map(g=>[g.code,g.name]));
   return h+G.map((g,i)=>{ const r=g.list[0], devs=new Set(g.list.map(x=>x.dev)).size, vers=[...new Set(g.list.map(x=>x.ver))].join(", ");
@@ -2058,21 +2071,25 @@ function errsHTML(){
       ${r.stack?`<pre>${esc(r.stack)}</pre>`:""}${r.ctx?`<p class="small" style="margin:6px 0 0"><b>נתונים בזמן השגיאה</b></p><pre>${esc(r.ctx)}</pre>`:""}</details></div>`; }).join("");
 }
 function errsBind(){ const b=$("gmErrs"); if(!b) return; const on=(id,f)=>{ const e=$(id); if(e) e.onclick=f; };
-  on("erRefresh",errsLoad);
+  on("erRefresh",()=>errsLoad(300));
   on("erClear",()=>ask("למחוק את כל השגיאות?","הרשימה תתרוקן. שגיאות חדשות ימשיכו להגיע.","מחיקה",async()=>{ for(const r of ERRS) await dbRef.doc("errs/"+r.id).delete().catch(()=>{}); ERRS=[]; errsPaint(); renderSetTabs(); }));
   b.querySelectorAll("[data-erx]").forEach(x=>x.onclick=async()=>{ const g=errGroups()[Number(x.dataset.erx)]; if(!g) return; for(const r of g.list) await dbRef.doc("errs/"+r.id).delete().catch(()=>{}); ERRS=ERRS.filter(r=>!g.list.includes(r)); errsPaint(); renderSetTabs(); });
 }
 /* the visits are kept on this device: a refresh reads only the visits that changed since the last one (with a 30-minute overlap for
    devices whose clock is off), and everything again once a day. Every document read is a Firestore read, so this keeps refreshing cheap */
-const ST_KEY="sw-stats-cache"; let STATS_READ=null;
-async function statsLoad(){
-  if(!EXT||!EXT.isAdmin()||!dbRef) return; STATS="loading"; const b=$("gmStats"); if(b) b.innerHTML=statsHTML();
+const ST_KEY="sw-stats-cache"; let STATS_READ=null, STATS_ERR="";
+/* what to try when this browser can't reach the server, though others can */
+function netHint(){ return `<p class="muted small">אם בחלון גלישה בסתר זה עובד: כנראה תוסף בדפדפן (חוסם פרסומות או פרטיות) חוסם את Firebase. אפשר לכבות אותו לאתר הזה, או לנסות דפדפן אחר.</p>`; }
+async function statsLoad(full){
+  if(!EXT||!EXT.isAdmin()||!dbRef) return; if(full===true){ try{ localStorage.removeItem(ST_KEY); }catch(e){} } STATS="loading"; const b=$("gmStats"); if(b) b.innerHTML=statsHTML();
   try{
     const now=Date.now(), since=new Date(now-30*864e5).toISOString(), day=new Date(now).toLocaleDateString("en-CA");
     let C=null; try{ C=JSON.parse(localStorage.getItem(ST_KEY)||"null"); }catch(e){}
     if(!C||C.uid!==EXT.uid()||!C.at||!C.docs||C.day!==day) C={uid:EXT.uid(),at:null,docs:{},day};
-    const q=C.at?await dbRef.collection("visits").where("end",">=",C.at).orderBy("end","desc").limit(2000).get()
-               :await dbRef.collection("visits").where("t",">=",since).orderBy("t","desc").limit(2000).get();
+    /* from the server only: a read answered from this page's memory (no connection) would be kept here as if it were everything */
+    const q=C.at?await srvGet(dbRef.collection("visits").where("end",">=",C.at).orderBy("end","desc").limit(2000))
+               :await srvGet(dbRef.collection("visits").where("t",">=",since).orderBy("t","desc").limit(2000));
+    STATS_ERR="";
     for(const d of q.docs) C.docs[d.id]=d.data();
     for(const [k,v] of Object.entries(C.docs)) if(!v||!v.t||v.t<since) delete C.docs[k];
     STATS_READ={n:q.docs.length,full:!C.at,at:now};
@@ -2085,15 +2102,17 @@ async function statsLoad(){
     if(cleaned!==day){ try{ localStorage.setItem("sw-stats-clean",day); }catch(e){}
       const old=await dbRef.collection("visits").where("t","<",new Date(now-90*864e5).toISOString()).limit(300).get();
       for(const d of old.docs) dbRef.doc("visits/"+d.id).delete().catch(()=>{}); }
-  }catch(e){ console.warn(e); STATS="error"; }
-  const b2=$("gmStats"); if(b2){ b2.innerHTML=statsHTML(); const r=$("stRefresh"); if(r) r.onclick=statsLoad; }
+  }catch(e){ console.warn(e); STATS="error"; STATS_ERR=srvErr(e); }
+  const b2=$("gmStats"); if(b2){ b2.innerHTML=statsHTML(); statsBind(); }
+}
+function statsBind(){ const r=$("stRefresh"); if(r) r.onclick=()=>statsLoad(); const f=$("stFull"); if(f) f.onclick=()=>statsLoad(true);
 }
 function statsHTML(){
   const R=EXT&&EXT.reads?EXT.reads():null, RT=R?Object.values(R).reduce((a,b)=>a+b,0):0;
-  let h=`<div class="gm-row"><span class="muted small">30 הימים האחרונים</span><button class="btn small" id="stRefresh">רענון</button>${STATS_READ?`<span class="muted small">הרענון האחרון קרא ${STATS_READ.n} ${STATS_READ.full?"(טעינה מלאה, פעם ביום)":"(רק מה שהשתנה)"}</span>`:""}</div>
+  let h=`<div class="gm-row"><span class="muted small">30 הימים האחרונים</span><button class="btn small" id="stRefresh">רענון</button><button class="btn small ghost" id="stFull" title="קורא מחדש את כל 30 הימים מהשרת">טעינה מלאה</button>${STATS_READ?`<span class="muted small">הרענון האחרון קרא ${STATS_READ.n} ${STATS_READ.full?"(טעינה מלאה, פעם ביום)":"(רק מה שהשתנה)"}</span>`:""}</div>
     ${R?`<details class="small" style="margin:4px 0"><summary>קריאות מהשרת במכשיר הזה מאז שהדף נפתח: <b class="num">${RT.toLocaleString("he-IL")}</b></summary><p class="muted small" style="margin:4px 0">${Object.entries(R).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${esc(k)}: ${n}`).join(" · ")}</p><p class="muted small" style="margin:0">לא כולל קריאות שחוקי האבטחה עושים בשרת. המכסה החינמית: 50,000 ביום לכל המכשירים יחד.</p></details>`:""}`;
   if(STATS==null||STATS==="loading") return h+`<p class="muted small">טוען…</p>`;
-  if(STATS==="error") return h+`<p class="small">לא הצלחתי לטעון את הנתונים.</p>`;
+  if(STATS==="error") return h+`<p class="small">לא הצלחתי לטעון את הנתונים.${STATS_ERR?` <b>${esc(STATS_ERR)}</b>`:""}</p>${netHint()}`;
   const V=STATS, now=Date.now(), day=864e5, dkey=t=>new Date(t).toLocaleDateString("en-CA");
   const inDays=n=>V.filter(v=>now-new Date(v.t)<n*day), uniq=a=>new Set(a.map(v=>v.dev)).size;
   const today=V.filter(v=>dkey(v.t)===dkey(now));

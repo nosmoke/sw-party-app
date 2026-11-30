@@ -2,7 +2,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInAnonymously,GoogleAuthProvider,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeAppCheck,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import {initializeFirestore,doc,collection,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeFirestore,doc,collection,getDoc,getDocs,getDocsFromServer,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const X=window.SW_EXT, CFG=window.SW_FB||{};
 const fail=()=>{ if(!X.ready){ X.failed=true; X._res(null); } };
@@ -23,7 +23,9 @@ try{
     collection:c=>cref(p+"/"+c)}; };
   const qref=(p,cons)=>({
     where:(f,op,v)=>qref(p,[...cons,where(f,op,v)]), orderBy:(f,d)=>qref(p,[...cons,orderBy(f,d||"asc")]), limit:n=>qref(p,[...cons,limit(n)]),
-    get:async()=>{ const q=await getDocs(cons.length?query(collection(fs,p),...cons):collection(fs,p)); const docs=q.docs.map(wrapSnap); cnt(p,Math.max(1,docs.length)); return {docs,size:docs.length,empty:!docs.length}; }});
+    /* get({server:true}) fails when the server can't be reached, instead of quietly answering from what this page already holds */
+    get:async o=>{ const qq=cons.length?query(collection(fs,p),...cons):collection(fs,p), q=await (o&&o.server?getDocsFromServer(qq):getDocs(qq)); const docs=q.docs.map(wrapSnap);
+      if(!q.metadata.fromCache) cnt(p,Math.max(1,docs.length)); return {docs,size:docs.length,empty:!docs.length,fromCache:q.metadata.fromCache}; }});
   const cref=p=>Object.assign(qref(p,[]),{path:p, doc:id=>dref(id?p+"/"+id:doc(collection(fs,p)).path)});
   /* several writes that succeed or fail together; the rules see them as one (getAfter / existsAfter) */
   const batch=()=>{ const b=writeBatch(fs); return {set:(r,d)=>{ b.set(doc(fs,r.path),d); }, update:(r,d)=>{ b.update(doc(fs,r.path),d); }, delete:r=>{ b.delete(doc(fs,r.path)); }, commit:()=>b.commit()}; };
