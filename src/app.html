@@ -820,6 +820,49 @@ header.top .btn.ico{min-width:36px;padding-inline:8px;font-size:1rem;line-height
 .pk-b{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 8px;min-width:0}
 .pk-b:hover{border-color:var(--accent)}
 .pk-b span{font-size:.78rem;color:var(--muted)}
+/* ---- side menu (wide screens): the top header becomes a menu on the side, which folds to icons ---- */
+.sv-ico,.sv-g,.sv-logo,#sideBtn{display:none}
+@media (min-width:861px){
+  :root{--sw:232px}
+  html.side-c{--sw:66px}
+  body{padding-inline-start:var(--sw);transition:padding-inline-start .2s ease}
+  .app{padding-top:10px}
+  header.top{position:fixed;inset-block:0;inset-inline-start:0;width:var(--sw);box-sizing:border-box;z-index:25;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;padding:12px 10px 14px;background:color-mix(in srgb,var(--panel) 94%,transparent);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border-inline-end:1px solid var(--line);overflow:hidden auto;scrollbar-width:thin;transition:width .2s ease}
+  .app.compact header.top{display:flex}
+  .minibar .views{display:none}
+  .brand{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
+  .brand h1{display:flex;align-items:center;gap:10px;font-size:1.2rem;white-space:nowrap;padding:0 2px 4px}
+  .sv-logo{display:flex;flex:0 0 40px;height:40px;border-radius:11px;align-items:center;justify-content:center;background:var(--tint);color:var(--accent);border:1px solid var(--line);font-size:1.25rem}
+  header.top .views{flex-direction:column;gap:2px;margin-top:4px}
+  header.top .views a{display:flex;align-items:center;gap:11px;min-height:42px;box-sizing:border-box;padding:0 11px;border-radius:10px;font-size:.97rem;color:var(--ink);white-space:nowrap;overflow:hidden}
+  header.top .views a:hover{border-color:var(--line);background:var(--sunk)}
+  header.top .views a[aria-current=true]{color:var(--accent-ink);background:var(--accent);border-color:transparent}
+  .sv-ico{display:block;flex:0 0 20px;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sv-g{display:block;color:var(--muted);font-size:.76rem;font-weight:700;padding:10px 11px 2px;white-space:nowrap}
+  /* the order on the side: the party's screens, then the adventure's */
+  .views .sv-g1{order:0}.views [data-v=sheet]{order:1}.views [data-v=shop]{order:2}.views .sv-g2{order:3}.views [data-v=adv]{order:4}.views [data-v=map]{order:5}.views [data-v=book]{order:6}
+  .chartabs{flex:0 0 auto;flex-direction:column;overflow:visible;gap:4px;padding:0;border-top:1px solid var(--line);padding-top:8px}
+  .ctab{min-width:0;max-width:none;width:100%;box-sizing:border-box}
+  header.top .tools{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:auto;margin-inline-start:0;border-top:1px solid var(--line);padding-top:10px;gap:6px}
+  header.top .tools .mode-sw{flex:1 1 100%;justify-content:center;box-sizing:border-box}
+  #sideBtn{display:flex;flex:1 1 100%;align-items:center;justify-content:center;gap:8px;min-height:38px;color:var(--muted)}
+  .backup{right:calc(var(--sw) + 16px)}
+  /* folded */
+  html.side-c .sv-t,html.side-c .ct-t,html.side-c .ms-l{display:none}
+  html.side-c header.top{padding-inline:9px}
+  html.side-c .brand h1{padding-inline:4px}
+  html.side-c header.top .views a{justify-content:center;padding:0}
+  html.side-c .sv-g{font-size:0;height:1px;padding:0;margin:8px 6px;background:var(--line)}
+  html.side-c .ctab{align-items:center;justify-content:center;padding:0;height:40px}
+  html.side-c .ctab:not(.gen)>*{display:none}
+  html.side-c .ctab:not(.gen)::before{content:attr(data-ini);font-weight:700;font-size:1.05rem}
+  html.side-c .ctab.gen{font-size:0}
+  html.side-c .ctab.gen svg{width:22px;height:22px}
+  html.side-c header.top .tools{flex-direction:column;align-items:center;flex-wrap:nowrap}
+  html.side-c header.top .tools .mode-sw{flex:0 0 auto;padding:6px}
+  html.side-c #sideBtn{flex:0 0 auto;width:44px;padding:0}
+  html.side-c #sideBtn .sv-ico{transform:scaleX(-1)}
+}
 /* ---- wide: two independently scrolling columns ---- */
 @media (min-width:861px){
   html,body{height:100%}
@@ -859,8 +902,8 @@ header.top .btn.ico{min-width:36px;padding-inline:8px;font-size:1rem;line-height
 <div class="app">
   <header class="top">
     <div class="brand">
-      <h1>אפליקציית החבורה</h1>
-      <nav class="views" aria-label="מסכים"><a href="#sheet" data-v="sheet">דף הדמות</a><a href="#shop" data-v="shop">חנות הציוד</a><a href="#map" data-v="map">מפת מבוך</a><a href="#book" data-v="book" class="dm-only">ספר ההרפתקה</a><a href="#adv" data-v="adv">מעקב הרפתקה</a></nav>
+      <h1><span class="sv-logo" aria-hidden="true">ח</span><span class="sv-t">אפליקציית החבורה</span></h1>
+      <nav class="views" aria-label="מסכים"><span class="sv-g sv-g1">החבורה</span><a href="#sheet" data-v="sheet" title="דף הדמות"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span class="sv-t">דף הדמות</span></a><a href="#shop" data-v="shop" title="חנות הציוד"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="sv-t">חנות הציוד</span></a><span class="sv-g sv-g2">הרפתקה</span><a href="#map" data-v="map" title="מפת מבוך"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg><span class="sv-t">מפת מבוך</span></a><a href="#book" data-v="book" class="dm-only" title="ספר ההרפתקה"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5"/></svg><span class="sv-t">ספר ההרפתקה</span></a><a href="#adv" data-v="adv" title="מעקב הרפתקה"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L18 6M14 4h6v6M20 20L6 6M4 10V4h6"/></svg><span class="sv-t">מעקב הרפתקה</span></a></nav>
     </div>
     <div class="chartabs" id="charTabs" role="tablist" aria-label="דמויות"></div>
     <div class="tools">
@@ -869,6 +912,7 @@ header.top .btn.ico{min-width:36px;padding-inline:8px;font-size:1rem;line-height
     <button class="btn small ico dm-only" id="guideBtn" title="מדריך למנחה" aria-label="מדריך למנחה">?</button>
     <button class="btn small ico" id="backupBtn" aria-expanded="false" aria-controls="backupPanel" title="הגדרות" aria-label="הגדרות">⚙</button>
     <button class="btn small ico" id="collapseBtn" title="מזעור: להשאיר רק שורת סיכום קטנה" aria-label="מזעור">▴</button>
+    <button class="btn small" id="sideBtn" aria-expanded="true" title="כיווץ התפריט" aria-label="כיווץ התפריט"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="sv-t">כיווץ התפריט</span></button>
     </div>
   </header>
 
@@ -2697,14 +2741,15 @@ function renderTabs(){
     const b=document.createElement("button"); b.className="ctab"; b.setAttribute("role","tab");
     b.setAttribute("aria-selected",String(c.id===cur().id));
     b.innerHTML=`<b>${c.locked?'<span class="lk" aria-label="נעולה">🔒</span> ':""}${esc(c.name||"בלי שם")}</b><small>${esc(cname(c))}</small>`;
+    b.dataset.ini=[...String(c.name||"?").trim()][0]||"?"; b.title=(c.name||"בלי שם")+" · "+cname(c);
     b.onclick=()=>{ if(c.id===state.current) return; state.current=c.id; schedule(); renderAll(); };
     box.appendChild(b);
   }
-  const add=document.createElement("button"); add.className="ctab add"; add.textContent="+ דמות חדשה";
+  const add=document.createElement("button"); add.className="ctab add"; add.innerHTML='<span class="ct-t">+ דמות חדשה</span>'; add.dataset.ini="+"; add.title="דמות חדשה";
   add.onclick=()=>{ if(frozen()) return; const c=newChar("דמות "+(state.chars.length+1));state.chars.push(c);state.current=c.id;schedule();renderAll();$("charName").focus();$("charName").select();
     requestAnimationFrame(()=>{box.scrollLeft=box.scrollWidth*-1;});};
   box.appendChild(add);
-  const gb=document.createElement("button"); gb.className="ctab add gen"; gb.innerHTML=d20()+" דמות אקראית"; gb.title="מגריל דמויות: דמות שלמה בדרגה 1"; gb.onclick=genOpen; box.appendChild(gb);
+  const gb=document.createElement("button"); gb.className="ctab add gen"; gb.innerHTML=d20()+'<span class="ct-t"> דמות אקראית</span>'; gb.title="מגריל דמויות: דמות שלמה בדרגה 1"; gb.onclick=genOpen; box.appendChild(gb);
   const sel=box.querySelector("[aria-selected=true]"); if(sel) sel.scrollIntoView({block:"nearest",inline:"nearest"});
   const ms=$("mbChar"); ms.innerHTML=""; for(const c of state.chars) ms.appendChild(Object.assign(document.createElement("option"),{value:c.id,textContent:c.name||"בלי שם"}));
   ms.value=cur().id; ms.onchange=()=>{state.current=ms.value;schedule();renderAll();};
@@ -3375,6 +3420,10 @@ function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTime
 function syncStatusH(){const el=document.querySelector(".app").classList.contains("compact")?$("minibar"):$("status");document.documentElement.style.setProperty("--status-h",el.offsetHeight+"px");}
 function setCompact(on){document.querySelector(".app").classList.toggle("compact",on);try{localStorage.setItem("sw-shop-compact",on?"1":"0");}catch(e){}syncStatusH();}
 $("collapseBtn").onclick=()=>setCompact(true);
+function sideSet(c,save){ document.documentElement.classList.toggle("side-c",c); const b=$("sideBtn"); const t=c?"פתיחת התפריט":"כיווץ התפריט";
+  b.setAttribute("aria-expanded",String(!c)); b.title=t; b.setAttribute("aria-label",t); if(save){ try{ localStorage.setItem("sw-side",c?"c":"o"); }catch(e){} } }
+(()=>{ let v=null; try{ v=localStorage.getItem("sw-side"); }catch(e){} sideSet(v?v==="c":innerWidth<1100,false); })();
+$("sideBtn").onclick=()=>sideSet(!document.documentElement.classList.contains("side-c"),true);
 $("expandBtn").onclick=()=>setCompact(false);
 try{if(localStorage.getItem("sw-shop-compact")==="1")document.querySelector(".app").classList.add("compact");}catch(e){}
 window.addEventListener("resize",syncStatusH);
