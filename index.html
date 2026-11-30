@@ -347,6 +347,8 @@ body.bked-open .scrim{z-index:80}
 .app.dm::before{content:"";position:fixed;top:0;left:0;right:0;height:4px;background:#8a4b0f;z-index:65;pointer-events:none}
 .frozen-note{margin:0;padding:8px 12px;border:1px solid var(--accent);border-radius:10px;background:var(--tint);font-size:.9rem}
 .frozen-note[hidden]{display:none}
+/* the note is about the shop and the characters: no meaning in the adventure's own screens */
+.app.v-adv .frozen-note,.app.v-book .frozen-note{display:none!important}
 .app.frozen #leftPane button:disabled,.app.frozen #cartPane button:disabled,.app.frozen #sheetPane button:disabled,.app.frozen .charpanel button:disabled{opacity:.45;cursor:not-allowed}
 .mode-err{color:#b3261e;min-height:1.2em;margin:6px 0 0;font-size:.9rem}
 #modeBody input{width:100%;box-sizing:border-box;font-size:1.05rem;padding:8px;margin-top:6px}
@@ -892,6 +894,12 @@ header.top .tools .mode-sw{flex:1 1 100%;justify-content:center;box-sizing:borde
   .menu-ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 }
 @media (prefers-reduced-motion:reduce){header.top,body{transition:none!important}}
+/* this browser can't prove it is the app (App Check): a plain message instead of a silently broken app */
+.ac-bar{position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;margin-inline:auto;max-width:820px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--surface);color:var(--ink);border:2px solid var(--bad);box-shadow:0 6px 24px rgb(0 0 0 / .3);font-size:.95rem;line-height:1.45}
+.ac-bar[hidden]{display:none}
+.ac-bar .ac-t{flex:1 1 320px;min-width:0}
+.ac-bar .ac-b{display:flex;gap:6px;margin-inline-start:auto}
+@media (min-width:861px){.ac-bar{right:calc(var(--sw) + 8px)}}
 /* ---- wide: two independently scrolling columns ---- */
 @media (min-width:861px){
   html,body{height:100%}
@@ -931,6 +939,10 @@ header.top .tools .mode-sw{flex:1 1 100%;justify-content:center;box-sizing:borde
   <div class="mtop" id="mtop"><button class="btn ico" id="sideOpen" aria-label="פתיחת התפריט" aria-expanded="false" aria-controls="topHeader"><svg class="menu-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="mt-t"><b id="mtView">דף הדמות</b><small id="mtSub"></small></div></div>
   <button class="mfab" id="sideFab" aria-label="פתיחת התפריט" aria-controls="topHeader" hidden><svg class="menu-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <button class="side-scrim" id="sideScrim" aria-label="סגירת התפריט" tabindex="-1"></button>
+  <div class="ac-bar" id="acBar" role="alert" hidden>
+    <div class="ac-t"><b>האפליקציה לא מצליחה להתחבר לשרת.</b> נסו לרענן את הדף. אם זה חוזר, ייתכן שתוסף לחסימת פרסומות או פרטיות חוסם את האימות של Google (reCAPTCHA): כבו אותו לאתר הזה, או פתחו את האפליקציה בדפדפן אחר.</div>
+    <div class="ac-b"><button class="btn small primary" id="acReload">רענון הדף</button><button class="btn small ico" id="acX" aria-label="הסתרת ההודעה" title="הסתרה">✕</button></div>
+  </div>
   <header class="top" id="topHeader">
     <div class="brand">
       <h1><span class="sv-logo" aria-hidden="true">ח</span><span class="sv-t">אפליקציית החבורה</span></h1>
@@ -2083,6 +2095,18 @@ function errReport(e,where,ctx){
   }catch(x){}
 }
 function errFlush(){ try{ if(!dbRef||!EXT||!EXT.uid||!EXT.uid()) return; while(ERR_Q.length){ const r=ERR_Q.shift(); r.uid=EXT.uid(); r.email=gEmail(); dbRef.collection("errs").doc().set(r).catch(()=>{}); } }catch(x){} }
+/* App Check: a browser that can't get its proof shows a plain message (once enforced, the server turns it away), and the failure is kept
+   on the device and reported to the manager the next time it works (a report sent now would be turned away too) */
+const AC_KEY="sw-ac-fail"; let AC_HIDE=false;
+function acShow(st){ const bar=document.getElementById("acBar"); if(!bar) return;
+  if(st&&st.state==="fail"){ if(!AC_HIDE) bar.hidden=false;
+    try{ const o=JSON.parse(localStorage.getItem(AC_KEY)||"null")||{n:0,first:new Date().toISOString()}; o.n++; o.last=new Date().toISOString(); o.code=st.code; localStorage.setItem(AC_KEY,JSON.stringify(o)); }catch(e){} }
+  else if(st&&st.state==="ok"){ bar.hidden=true;
+    try{ const o=JSON.parse(localStorage.getItem(AC_KEY)||"null"); if(o){ localStorage.removeItem(AC_KEY); errReport(new Error("App Check נכשל במכשיר הזה ("+(o.code||"?")+")"),"appcheck",{times:o.n,first:o.first,last:o.last}); } }catch(e){} } }
+window.addEventListener("sw-appcheck",ev=>acShow(ev.detail));
+setTimeout(()=>{ if(EXT&&EXT.ac) acShow(EXT.ac); },0);
+document.getElementById("acReload").onclick=()=>location.reload();
+document.getElementById("acX").onclick=()=>{ AC_HIDE=true; document.getElementById("acBar").hidden=true; };
 window.addEventListener("error",ev=>errReport(ev.error||ev.message,"window"));
 window.addEventListener("unhandledrejection",ev=>errReport(ev.reason,"promise"));
 let VISIT=null;

@@ -1,7 +1,7 @@
 /* Firebase behind the app's storage calls: anonymous sign-in for everyone, Google sign-in for the manager */
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInAnonymously,GoogleAuthProvider,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {initializeAppCheck,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
+import {initializeAppCheck,ReCaptchaEnterpriseProvider,getToken as acToken,onTokenChanged as acChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 import {initializeFirestore,doc,collection,getDoc,getDocs,getDocsFromServer,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const X=window.SW_EXT, CFG=window.SW_FB||{};
@@ -9,7 +9,16 @@ const fail=()=>{ if(!X.ready){ X.failed=true; X._res(null); } };
 try{
   const app=initializeApp(CFG.config);
   /* App Check: proves to Firebase that requests come from this site (reCAPTCHA Enterprise, invisible). Off until a site key is set in config.js */
-  if(CFG.appCheck){ try{ initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(CFG.appCheck),isTokenAutoRefreshEnabled:true}); }catch(e){ console.warn("App Check",e); } }
+  /* X.ac tells the app whether this browser got its proof; when it can't (a blocker that stops Google's reCAPTCHA, a very old browser),
+     the server turns this browser's requests away once App Check is enforced, so the app says so plainly (event "sw-appcheck") */
+  X.ac={state:"off",code:""};
+  const acSet=(state,e)=>{ const code=e?String(e.code||e.message||e).slice(0,120):""; if(X.ac.state===state&&X.ac.code===code) return;
+    X.ac={state,code}; try{ window.dispatchEvent(new CustomEvent("sw-appcheck",{detail:X.ac})); }catch(_){} };
+  if(CFG.appCheck){ try{ const ac=initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(CFG.appCheck),isTokenAutoRefreshEnabled:true}); X.ac.state="pending";
+    acChanged(ac,()=>acSet("ok"),e=>acSet("fail",e));
+    const first=()=>acToken(ac).then(()=>acSet("ok"),e=>{ console.warn("App Check",e); acSet("fail",e); });
+    first(); X.acRetry=()=>acToken(ac,true).then(()=>{ acSet("ok"); return true; },e=>{ acSet("fail",e); return false; });
+  }catch(e){ console.warn("App Check",e); acSet("fail",e); } }
   const auth=getAuth(app);
   const fs=initializeFirestore(app,{ignoreUndefinedProperties:true});
   const ADMIN=String(CFG.admin||"").toLowerCase();
