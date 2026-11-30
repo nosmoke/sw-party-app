@@ -827,7 +827,7 @@ header.top .btn.ico{min-width:36px;padding-inline:8px;font-size:1rem;line-height
 header.top{position:fixed;inset-block:0;inset-inline-start:0;box-sizing:border-box;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;padding:12px 10px 14px;background:color-mix(in srgb,var(--panel) 94%,transparent);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border-inline-end:1px solid var(--line);overflow:hidden auto;scrollbar-width:thin}
 .brand{display:flex;align-items:center;gap:6px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;flex-wrap:wrap}
 .brand h1{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;font-size:1.2rem;white-space:nowrap;padding:0 2px 4px}
-.sv-logo{display:flex;flex:0 0 40px;height:40px;border-radius:11px;align-items:center;justify-content:center;background:var(--tint);color:var(--accent);border:1px solid var(--line);font-size:1.25rem}
+.sv-logo{display:block;flex:0 0 44px;width:44px;height:44px;border-radius:50%;filter:drop-shadow(0 1px 2px rgb(0 0 0 / .35))}
 header.top .views{flex:1 1 100%;flex-direction:column;gap:2px;margin-top:4px}
 header.top .views a{display:flex;align-items:center;gap:11px;min-height:42px;box-sizing:border-box;padding:0 11px;border-radius:10px;font-size:.97rem;color:var(--ink);white-space:nowrap;overflow:hidden}
 header.top .views a:hover{border-color:var(--line);background:var(--sunk)}
@@ -852,7 +852,7 @@ header.top .tools .mode-sw{flex:1 1 100%;justify-content:center;box-sizing:borde
   /* folded */
   html.side-c .sv-t,html.side-c .ct-t,html.side-c .ms-l{display:none}
   html.side-c header.top{padding-inline:9px}
-  html.side-c .brand h1{padding-inline:4px}
+  html.side-c .brand h1{padding-inline:2px}
   html.side-c header.top .views a{justify-content:center;padding:0}
   html.side-c .sv-g{font-size:0;height:1px;padding:0;margin:8px 6px;background:var(--line)}
   html.side-c .ctab{align-items:center;justify-content:center;padding:0;height:40px}
@@ -872,6 +872,7 @@ header.top .tools .mode-sw{flex:1 1 100%;justify-content:center;box-sizing:borde
   .side-scrim{position:fixed;inset:0;z-index:45;border:0;padding:0;margin:0;background:rgb(0 0 0 / .5);cursor:pointer}
   html.side-m .side-scrim{display:block}
   .mtop{display:flex;align-items:center;gap:12px;padding-block:12px 4px}
+  .mtop .mt-logo{width:34px;height:34px;border-radius:50%;order:3;margin-inline-start:auto;filter:drop-shadow(0 1px 2px rgb(0 0 0 / .35))}
   .mtop .mt-t{display:flex;flex-direction:column;min-width:0;line-height:1.2}
   .mtop .mt-t b{font-family:var(--display,inherit);font-size:1.15rem}
   .mtop .mt-t small{color:var(--muted);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -922,7 +923,7 @@ header.top .tools .mode-sw{flex:1 1 100%;justify-content:center;box-sizing:borde
   <filter id="pencil" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="1" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/></filter>
 </defs></svg>
 <div class="app">
-  <div class="mtop" id="mtop"><button class="btn ico" id="sideOpen" aria-label="פתיחת התפריט" aria-expanded="false" aria-controls="topHeader"><svg class="menu-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="mt-t"><b id="mtView">דף הדמות</b><small id="mtSub"></small></div></div>
+  <div class="mtop" id="mtop"><img class="mt-logo" src="logo-160.png" alt="" width="34" height="34"><button class="btn ico" id="sideOpen" aria-label="פתיחת התפריט" aria-expanded="false" aria-controls="topHeader"><svg class="menu-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="mt-t"><b id="mtView">דף הדמות</b><small id="mtSub"></small></div></div>
   <button class="mfab" id="sideFab" aria-label="פתיחת התפריט" aria-controls="topHeader" hidden><svg class="menu-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <button class="side-scrim" id="sideScrim" aria-label="סגירת התפריט" tabindex="-1"></button>
   <div class="ac-bar" id="acBar" role="alert" hidden>
@@ -931,7 +932,7 @@ header.top .tools .mode-sw{flex:1 1 100%;justify-content:center;box-sizing:borde
   </div>
   <header class="top" id="topHeader">
     <div class="brand">
-      <h1><span class="sv-logo" aria-hidden="true">ח</span><span class="sv-t">אפליקציית החבורה</span></h1>
+      <h1><img class="sv-logo" src="logo-160.png" alt="" width="44" height="44"><span class="sv-t">אפליקציית החבורה</span></h1>
       <button class="btn small ico" id="sideX" aria-label="סגירת התפריט" title="סגירת התפריט">✕</button>
       <nav class="views" aria-label="מסכים"><span class="sv-g sv-g1">החבורה</span><a href="#sheet" data-v="sheet" title="דף הדמות"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span class="sv-t">דף הדמות</span></a><a href="#shop" data-v="shop" title="חנות הציוד"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="sv-t">חנות הציוד</span></a><span class="sv-g sv-g2">הרפתקה</span><a href="#map" data-v="map" title="מפת מבוך"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg><span class="sv-t">מפת מבוך</span></a><a href="#book" data-v="book" class="dm-only" title="ספר ההרפתקה"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5"/></svg><span class="sv-t">ספר ההרפתקה</span></a><a href="#adv" data-v="adv" title="מעקב הרפתקה"><svg class="sv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L18 6M14 4h6v6M20 20L6 6M4 10V4h6"/></svg><span class="sv-t">מעקב הרפתקה</span></a></nav>
     </div>
