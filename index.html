@@ -901,6 +901,9 @@ header.top .tools .mode-sw{flex:1 1 100%;justify-content:center;box-sizing:borde
 /* a newer version is on the site (a web app on the home screen keeps the old page until it is reloaded) */
 .ver-bar{position:fixed;z-index:59;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:8px;right:8px;margin-inline:auto;max-width:640px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--surface);color:var(--ink);border:2px solid var(--accent);box-shadow:0 6px 24px rgb(0 0 0 / .3);font-size:.95rem;line-height:1.45}
 .ver-bar[hidden]{display:none}
+.net-line{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin:0 2px 6px}
+.net-line[hidden]{display:none}
+.net-line.bad{color:var(--ink);background:var(--surface);border:2px solid var(--bad);border-radius:10px;padding:8px 12px;font-size:.9rem;justify-content:space-between}
 .cb-room{margin:8px 0 12px;text-align:center}
 .cb-room[hidden]{display:none}
 .cb-room-cv{display:inline-block;max-width:100%;max-height:300px;width:auto;height:auto;border-radius:10px;border:1px solid var(--line);box-shadow:0 2px 10px rgb(0 0 0 / .18);background:#efe6d2}
@@ -1180,6 +1183,7 @@ header.top .tools .mode-sw{flex:1 1 100%;justify-content:center;box-sizing:borde
   </section>
 
   <section id="advPane" hidden aria-label="מעקב הרפתקה">
+    <div class="net-line" id="netLine" role="status" hidden><span id="netTxt"></span><button class="btn small" id="netGo" hidden>חיבור מחדש</button></div>
     <div class="adv">
       <div class="adv-top">
         <input type="text" id="advName" class="sh-name" maxlength="60" placeholder="שם ההרפתקה" aria-label="שם ההרפתקה">
@@ -1620,6 +1624,7 @@ const SHEET_DEF={dex:10,con:10,int:10,wis:10,cha:10,level:1,xp:0,align:"",hp:nul
 function newChar(name){return Object.assign({id:uid(),name:name||"דמות חדשה",cls:"",money:100,str:10,limit:null,cart:[],inv:[],spent:0,gain:0},SHEET_DEF,{book:[],cond:[],prep:[],used:{}});}
 let state={current:null,chars:[]};
 let saveTimer=null, store=null, dirty=false, writing=false, lastSaved=null, unsub=null, dbRef=null;
+let GSNAP=null, NET_OK=0, NET_BAD="";   /* the game's live handler; the last time the server answered; why it did not, when it did not */
 /* portraits are kept in their own documents (games/<code>/por/<character id>), not inside the party document,
    so the party document stays small: one document has a size limit, and a few pictures went over it */
 const PR_SYNCED={};   /* character id -> portrait version that the account already holds */
@@ -1811,7 +1816,7 @@ async function connect(){
     }else await flush();
     renderGame();
     /* live: when the same account saves from another device (the DM's screen), apply it here */
-    if(store.onSnapshot&&!unsub) unsub=store.onSnapshot(snap=>{ try{
+    GSNAP=snap=>{ try{
       if(!snap||!snap.exists){ if(EXT&&GAME===want&&snap&&!(snap.metadata&&snap.metadata.fromCache)){ toast("המנחה מחקה את המשחק הזה"); switchGame(null); } return; }
       const d=snap.data(); if(EXT&&d){ const was=GMETA?JSON.stringify(GMETA.dms):""; GMETA=gmMeta(d); if(MODE==="dm"&&!gIsDM()){ setMode("player"); } if(!gIsDM()&&(SEC_READY||secUnsub)) secReset(); secEnsure(); libSyncReaders();
         if(was!==JSON.stringify(GMETA.dms)&&gGoogle()){ MYLIST=null; if(!$("backupPanel").hidden&&!document.activeElement.closest("#gmSec")) renderGame(); } } if(!d||d.savedAt===lastSaved) return;
@@ -1820,7 +1825,8 @@ async function connect(){
       for(const c of state.chars){ const o=prev.chars.find(x=>x.id===c.id); if(o&&o.portrait&&o.porV===c.porV) c.portrait=o.portrait; }
       lastSaved=d.savedAt; saveLocal(); renderAll(); if(location.hash==="#map") renderMap(); pullPortraits(prev);
       if(EXT&&NEED_PJ&&SEC_READY&&gIsDM()) schedule();   /* an old copy of the app saved everything in the shared document: split it again */
-    }catch(e){} }, ()=>{});
+    }catch(e){} };
+    if(store.onSnapshot&&!unsub) unsub=store.onSnapshot(sn=>{ NET_OK=Date.now(); if(NET_BAD){ NET_BAD=""; try{ netPaint(); }catch(e){} } GSNAP&&GSNAP(sn); }, ()=>{});
   }catch(e){store=null;setSave("נשמר במכשיר הזה בלבד");}
 }
 
@@ -2101,12 +2107,13 @@ const DEV_ID=(()=>{ try{ let d=localStorage.getItem("sw-dev"); if(!d){ d=Math.ra
 /* ---------- error reports: every device sends what broke to errs/ (once per message per visit, at most 20), only the manager reads them (settings ← שגיאות) ---------- */
 const ERR_SENT=new Set(), ERR_Q=[]; let ERR_N=0;
 const errCtxChar=c=>{ try{ const o=JSON.parse(JSON.stringify(c)); delete o.portrait; delete o.bg; return o; }catch(e){ return null; } };
+const STANDALONE=(()=>{ try{ return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true; }catch(e){ return false; } })();
 function errReport(e,where,ctx){
   try{ const msg=String(e&&e.message||e||"?").slice(0,500); if(/ResizeObserver loop|^Script error\.?$/.test(msg)) return;
     const key=where+"|"+msg; if(ERR_SENT.has(key)||ERR_N>=20) return; ERR_SENT.add(key); ERR_N++;
     let ver="?", mode="", game=""; try{ ver=APP_VERSION; }catch(x){} try{ mode=MODE; }catch(x){} try{ game=GAME||""; }catch(x){}
     const rec={t:new Date().toISOString(),msg,where:String(where||"").slice(0,80),stack:String(e&&e.stack||"").slice(0,3000),
-      ctx:ctx==null?"":String(typeof ctx==="string"?ctx:JSON.stringify(ctx)).slice(0,6000),ver,game,mode,dev:DEV_ID,uid:"",email:"",ua:navigator.userAgent.slice(0,200),view:location.hash.slice(0,20)};
+      ctx:ctx==null?"":String(typeof ctx==="string"?ctx:JSON.stringify(ctx)).slice(0,6000),ver,game,mode,dev:DEV_ID,uid:"",email:"",ua:(STANDALONE?"[app] ":"")+navigator.userAgent.slice(0,190),view:location.hash.slice(0,20)};
     ERR_Q.push(rec); errFlush();
   }catch(x){}
 }
@@ -3470,7 +3477,7 @@ const FZ_OK="#tCat,#tKits,#tCart,#vList,#vGrid,#q,#affordOnly,#cats button,summa
 document.addEventListener("click",e=>{ if(!frozen()) return; const t=e.target.closest&&e.target.closest("button,input,select,textarea,label,[data-act],[data-add],[data-rm]"); if(!t) return;
   const inZone=t.closest(FZ_ZONE)||t.matches("#charTabs .ctab.add,#lockBtn,#shLockBtn,#delChar");
   if(!inZone||t.matches(FZ_OK)) return; e.preventDefault(); e.stopPropagation(); toast("בזמן הרפתקה, במצב שחקנים, אין שינויים בחנות ובדמויות");},true);
-document.addEventListener("click",e=>{ if(MODE!=="player") return; const t=e.target.closest&&e.target.closest("#advPane button,#advPane input,#advPane select,#advPane [data-act],#advPane li[draggable]"); if(!t||t.closest("summary")||t.dataset.act==="goto-sheet") return; e.preventDefault(); e.stopPropagation(); },true);
+document.addEventListener("click",e=>{ if(MODE!=="player") return; const t=e.target.closest&&e.target.closest("#advPane button,#advPane input,#advPane select,#advPane [data-act],#advPane li[draggable]"); if(!t||t.closest("summary")||t.closest("#netLine")||t.dataset.act==="goto-sheet") return; e.preventDefault(); e.stopPropagation(); },true);
 document.addEventListener("dragstart",e=>{ if(MODE==="player"&&e.target.closest&&e.target.closest("#advPane")) e.preventDefault(); },true);
 document.addEventListener("beforeinput",e=>{ if(frozen()&&e.target.closest&&e.target.closest(FZ_ZONE)&&!e.target.matches(FZ_OK)) e.preventDefault(); },true);
 
@@ -4364,6 +4371,39 @@ function verShow(j){ try{ if(sessionStorage.getItem("sw-ver-later")===String(j.v
 setTimeout(()=>verCheck(true),4000);
 setInterval(()=>verCheck(true),30*60e3);
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") verCheck(false); });
+/* ---------- the connection after the device slept ----------
+   A web app on the home screen (and sometimes a browser tab) is frozen when the screen locks or another app opens; when it comes back,
+   the live connection can be dead while the page looks fine, and the DM's updates never arrive. On waking: a new connection, then a
+   check of the game straight from the server; while a player's screen follows an adventure, the same check runs when nothing has
+   come from the server for a while. The tracker shows how fresh the players' view is. */
+let NET_HID=0, NET_BUSY=false;
+async function netCheck(why){
+  if(!EXT||!dbRef||!store||!GAME||NET_BUSY) return; NET_BUSY=true; const g=GAME;
+  try{
+    if(why==="wake") await Promise.race([EXT.reconnect?EXT.reconnect():0,new Promise(r=>setTimeout(r,5000))]);
+    const sn=await Promise.race([store.get({server:true}),new Promise((_,no)=>setTimeout(()=>no(Object.assign(new Error("timeout"),{code:"timeout"})),12000))]);
+    if(g!==GAME) return; NET_OK=Date.now(); NET_BAD="";
+    const d=sn&&sn.exists&&sn.data();
+    if(d&&d.savedAt&&d.savedAt!==lastSaved&&!dirty&&!writing){ GSNAP&&GSNAP(sn); if(why!=="wake"&&EXT.reconnect) EXT.reconnect(); }   /* the live updates had stopped: take this copy and reopen them */
+  }catch(e){ NET_BAD=e&&e.code==="timeout"?"השרת לא עונה":"אין חיבור לשרת"; if(EXT.reconnect) EXT.reconnect().catch(()=>{}); }
+  finally{ NET_BUSY=false; netPaint(); }
+}
+function netPaint(){
+  const el=$("netLine"); if(!el) return; const show=!!(EXT&&GAME&&store&&MODE!=="dm"&&frozen()); el.hidden=!show; if(!show) return;
+  const last=Math.max(NET_OK,EXT.lastNet||0), sec=last?Math.round((Date.now()-last)/1000):null, bad=!!NET_BAD;
+  el.classList.toggle("bad",bad); $("netGo").hidden=!bad;
+  $("netTxt").textContent=bad?NET_BAD+": ייתכן שהמסך לא מעודכן. מנסה להתחבר מחדש…"
+    :sec==null?"מתחבר לשרת…":"מחובר · קשר אחרון עם השרת "+(sec<15?"עכשיו":sec<90?"לפני "+sec+" שניות":"לפני "+Math.round(sec/60)+" דקות");
+}
+if(typeof document!=="undefined"){
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") NET_HID=Date.now();
+    else if(NET_HID&&Date.now()-NET_HID>15000){ NET_HID=0; netCheck("wake"); } });
+  window.addEventListener("online",()=>netCheck("wake"));
+  window.addEventListener("pageshow",e=>{ if(e.persisted) netCheck("wake"); });
+  setInterval(()=>{ if(document.visibilityState!=="visible") return; netPaint();
+    if(EXT&&GAME&&MODE!=="dm"&&frozen()&&Date.now()-Math.max(NET_OK,EXT.lastNet||0)>120000) netCheck("idle"); },15000);
+  setTimeout(()=>{ const b=document.getElementById("netGo"); if(b) b.onclick=()=>{ NET_BAD=""; netPaint(); netCheck("wake"); }; },0);
+}
 const RELEASES=[
 ["1.38","כשיש גרסה חדשה באתר, האפליקציה מודיעה על כך ומציעה לעדכן בלחיצה, גם כשהיא שמורה במסך הבית. קרב שמתחיל מחדר בספר ההרפתקה מציג במעקב ההרפתקה, מעל המפלצות, תמונה של החדר הזה בלבד מתוך המפה של השחקנים."],
 ["1.37","תפריט צדדי במקום הכותרת העליונה: במחשב הוא מתכווץ לסמלים בלחיצה על החץ, וכל מכשיר זוכר את הבחירה. בטלפון התפריט נפתח בכפתור ☰ או בכפתור העגול שמופיע כשגוללים. כפתורי \"מזעור\" ו\"הרחבה\" הוסרו. לוגו חדש לאפליקציה, שמופיע גם בלשונית הדפדפן ובמסך הבית. כשהדפדפן לא מצליח לקבל את האימות של Google, מופיעה הודעה עם הסבר מה לעשות, והתקלה נשלחת למנהל כשהחיבור חוזר. ההודעה \"יש הרפתקה פעילה\" כבר לא מופיעה במעקב ההרפתקה ובספר ההרפתקה."],
@@ -4979,12 +5019,13 @@ function renderAdv(){
   $("advCombatBox").classList.toggle("live",!!a.combat);
   const tf=new Intl.DateTimeFormat("he-IL",{hour:"2-digit",minute:"2-digit"});
   $("advLog").innerHTML=a.log.length?a.log.map((x,i)=>`<li><span class="lg-t"><span class="muted num">${tf.format(new Date(x.at))}${x.r?` · ס׳ ${x.r}`:""}</span> ${esc(logTxt(x.t))}</span><button class="lg-x" data-act="log-rm" data-i="${i}" aria-label="מחיקת השורה">✕</button></li>`).join(""):'<li class="muted">היומן ריק.</li>';
+  try{ netPaint(); }catch(e){}
   if(PL) roAdv(); else $("advPane").querySelectorAll("[data-ro]").forEach(e=>{ e.disabled=false; delete e.dataset.ro; });   /* back in DM mode: the fixed controls work again */
 }
 /* player mode: the tracker can be read, not changed */
 function roAdv(){
   const pane=$("advPane");
-  pane.querySelectorAll("input,select,textarea,button").forEach(e=>{ if(!e.closest("summary")&&e.dataset.act!=="goto-sheet"&&!e.disabled){ e.disabled=true; e.dataset.ro="1"; } });
+  pane.querySelectorAll("input,select,textarea,button").forEach(e=>{ if(!e.closest("summary")&&!e.closest("#netLine")&&e.dataset.act!=="goto-sheet"&&!e.disabled){ e.disabled=true; e.dataset.ro="1"; } });
   pane.querySelectorAll("[draggable]").forEach(e=>e.setAttribute("draggable","false"));
 }
 function lightPlayersHTML(){

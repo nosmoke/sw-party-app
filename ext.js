@@ -2,7 +2,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInAnonymously,GoogleAuthProvider,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeAppCheck,ReCaptchaEnterpriseProvider,getToken as acToken,onTokenChanged as acChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import {initializeFirestore,doc,collection,getDoc,getDocs,getDocsFromServer,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeFirestore,doc,collection,getDoc,getDocFromServer,getDocs,getDocsFromServer,enableNetwork,disableNetwork,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const X=window.SW_EXT, CFG=window.SW_FB||{};
 const fail=()=>{ if(!X.ready){ X.failed=true; X._res(null); } };
@@ -25,16 +25,20 @@ try{
   /* reads counted on this device by kind (collection, or collection/…/subcollection), shown to the manager in the stats tab */
   const RC={}, cnt=(p,n)=>{ const a=String(p).split("/"), k=a.length>2?a[0]+"/…/"+a[a.length-2]:a[0]; RC[k]=(RC[k]||0)+n; };
   X.reads=()=>Object.assign({},RC);
+  /* X.lastNet: when something last came from the server (a live update or a read). X.reconnect(): drops the connection and opens a new one,
+     so the live updates resume at once after the device slept (a web app on the home screen can wake with a dead connection) */
+  X.lastNet=0; const net=()=>{ X.lastNet=Date.now(); };
+  let RECON=null; X.reconnect=()=>RECON||(RECON=(async()=>{ try{ await disableNetwork(fs); await enableNetwork(fs); }finally{ RECON=null; } })());
   const wrapSnap=s=>({id:s.id,exists:s.exists(),data:()=>s.exists()?s.data():undefined,metadata:{fromCache:s.metadata.fromCache,hasPendingWrites:s.metadata.hasPendingWrites}});
   const dref=p=>{ const r=doc(fs,p); return {id:r.id,path:p,
-    get:async()=>{ const s=await getDoc(r); if(!s.metadata.fromCache) cnt(p,1); return wrapSnap(s); }, set:d=>setDoc(r,d), update:d=>updateDoc(r,d), delete:()=>deleteDoc(r),
-    onSnapshot:(next,err)=>onSnapshot(r,{includeMetadataChanges:false},s=>{ if(!s.metadata.fromCache) cnt(p,1); next(wrapSnap(s)); },e=>err&&err({code:"unavailable",message:String(e&&e.message)})),
+    get:async o=>{ const s=await (o&&o.server?getDocFromServer(r):getDoc(r)); if(!s.metadata.fromCache){ cnt(p,1); net(); } return wrapSnap(s); }, set:d=>setDoc(r,d), update:d=>updateDoc(r,d), delete:()=>deleteDoc(r),
+    onSnapshot:(next,err)=>onSnapshot(r,{includeMetadataChanges:false},s=>{ if(!s.metadata.fromCache){ cnt(p,1); net(); } next(wrapSnap(s)); },e=>err&&err({code:"unavailable",message:String(e&&e.message)})),
     collection:c=>cref(p+"/"+c)}; };
   const qref=(p,cons)=>({
     where:(f,op,v)=>qref(p,[...cons,where(f,op,v)]), orderBy:(f,d)=>qref(p,[...cons,orderBy(f,d||"asc")]), limit:n=>qref(p,[...cons,limit(n)]),
     /* get({server:true}) fails when the server can't be reached, instead of quietly answering from what this page already holds */
     get:async o=>{ const qq=cons.length?query(collection(fs,p),...cons):collection(fs,p), q=await (o&&o.server?getDocsFromServer(qq):getDocs(qq)); const docs=q.docs.map(wrapSnap);
-      if(!q.metadata.fromCache) cnt(p,Math.max(1,docs.length)); return {docs,size:docs.length,empty:!docs.length,fromCache:q.metadata.fromCache}; }});
+      if(!q.metadata.fromCache){ cnt(p,Math.max(1,docs.length)); net(); } return {docs,size:docs.length,empty:!docs.length,fromCache:q.metadata.fromCache}; }});
   const cref=p=>Object.assign(qref(p,[]),{path:p, doc:id=>dref(id?p+"/"+id:doc(collection(fs,p)).path)});
   /* several writes that succeed or fail together; the rules see them as one (getAfter / existsAfter) */
   const batch=()=>{ const b=writeBatch(fs); return {set:(r,d)=>{ b.set(doc(fs,r.path),d); }, update:(r,d)=>{ b.update(doc(fs,r.path),d); }, delete:r=>{ b.delete(doc(fs,r.path)); }, commit:()=>b.commit()}; };
