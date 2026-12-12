@@ -898,6 +898,17 @@ header.top .tools .mode-sw{flex:1 1 100%;justify-content:center;box-sizing:borde
 /* this browser can't prove it is the app (App Check): a plain message instead of a silently broken app */
 .ac-bar{position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;margin-inline:auto;max-width:820px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--surface);color:var(--ink);border:2px solid var(--bad);box-shadow:0 6px 24px rgb(0 0 0 / .3);font-size:.95rem;line-height:1.45}
 .ac-bar[hidden]{display:none}
+/* a newer version is on the site (a web app on the home screen keeps the old page until it is reloaded) */
+.ver-bar{position:fixed;z-index:59;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:8px;right:8px;margin-inline:auto;max-width:640px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--surface);color:var(--ink);border:2px solid var(--accent);box-shadow:0 6px 24px rgb(0 0 0 / .3);font-size:.95rem;line-height:1.45}
+.ver-bar[hidden]{display:none}
+.cb-room{margin:8px 0 12px;text-align:center}
+.cb-room[hidden]{display:none}
+.cb-room-cv{display:inline-block;max-width:100%;max-height:300px;width:auto;height:auto;border-radius:10px;border:1px solid var(--line);box-shadow:0 2px 10px rgb(0 0 0 / .18);background:#efe6d2}
+.ver-bar .vb-t{flex:1 1 260px;min-width:0}
+.ver-bar .vb-t .muted{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:.88rem}
+.ver-bar .vb-b{display:flex;gap:6px;margin-inline-start:auto}
+@media (min-width:861px){.ver-bar{right:calc(var(--sw) + 8px)}}
+@media (max-width:860px){.ver-bar{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
 .ac-bar .ac-t{flex:1 1 320px;min-width:0}
 .ac-bar .ac-b{display:flex;gap:6px;margin-inline-start:auto}
 @media (min-width:861px){.ac-bar{right:calc(var(--sw) + 8px)}}
@@ -943,6 +954,10 @@ header.top .tools .mode-sw{flex:1 1 100%;justify-content:center;box-sizing:borde
   <div class="ac-bar" id="acBar" role="alert" hidden>
     <div class="ac-t"><b>האפליקציה לא מצליחה להתחבר לשרת.</b> נסו לרענן את הדף. אם זה חוזר, ייתכן שתוסף לחסימת פרסומות או פרטיות חוסם את האימות של Google (reCAPTCHA): כבו אותו לאתר הזה, או פתחו את האפליקציה בדפדפן אחר.</div>
     <div class="ac-b"><button class="btn small primary" id="acReload">רענון הדף</button><button class="btn small ico" id="acX" aria-label="הסתרת ההודעה" title="הסתרה">✕</button></div>
+  </div>
+  <div class="ver-bar" id="verBar" role="status" hidden>
+    <div class="vb-t"><b>יש גרסה חדשה של האפליקציה<span id="verNum"></span>.</b> <span id="verNote" class="muted"></span></div>
+    <div class="vb-b"><button class="btn small primary" id="verGo">עדכון עכשיו</button><button class="btn small" id="verLater">אחר כך</button></div>
   </div>
   <header class="top" id="topHeader">
     <div class="brand">
@@ -4332,6 +4347,23 @@ function prepSummary(c){
 
 /* =================== adventure tracker (party status + realtime combat) =================== */
 const APP_VERSION="1.37";
+/* the site keeps version.json beside the page (made by tools/build.sh from APP_VERSION and the newest RELEASES note); a newer one brings up the notice */
+function verNewer(a,b){ const x=String(a).split(".").map(Number), y=String(b).split(".").map(Number);
+  for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d>0; } return false; }
+let VER_LAST=0;
+async function verCheck(force){ if(!/^https?:$/.test(location.protocol)) return; const now=Date.now(); if(!force&&now-VER_LAST<5*60e3) return; VER_LAST=now;
+  try{ const r=await fetch("version.json?t="+now,{cache:"no-store"}); if(!r.ok) return; const j=await r.json();
+    if(j&&j.v&&verNewer(j.v,APP_VERSION)) verShow(j); }catch(e){} }
+function verShow(j){ try{ if(sessionStorage.getItem("sw-ver-later")===String(j.v)) return; }catch(e){}
+  const bar=document.getElementById("verBar"); if(!bar||!bar.hidden&&bar.dataset.v===String(j.v)) return; bar.dataset.v=j.v;
+  document.getElementById("verNum").textContent=" ("+j.v+")"; document.getElementById("verNote").textContent=j.note||""; bar.hidden=false;
+  document.getElementById("verGo").onclick=async()=>{ const b=document.getElementById("verGo"); b.disabled=true; b.textContent="מעדכן…";
+    try{ clearTimeout(saveTimer); if(dirty) await Promise.race([flush(),new Promise(r=>setTimeout(r,3000))]); }catch(e){}   /* what is waiting to be saved goes first */
+    location.replace(location.pathname+"?v="+encodeURIComponent(j.v)+location.hash); };   /* a new address: no copy of the old page is reused */
+  document.getElementById("verLater").onclick=()=>{ try{ sessionStorage.setItem("sw-ver-later",String(j.v)); }catch(e){} bar.hidden=true; }; }
+setTimeout(()=>verCheck(true),4000);
+setInterval(()=>verCheck(true),30*60e3);
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") verCheck(false); });
 const RELEASES=[
 ["1.37","תפריט צדדי במקום הכותרת העליונה: במחשב הוא מתכווץ לסמלים בלחיצה על החץ, וכל מכשיר זוכר את הבחירה. בטלפון התפריט נפתח בכפתור ☰ או בכפתור העגול שמופיע כשגוללים. כפתורי \"מזעור\" ו\"הרחבה\" הוסרו. לוגו חדש לאפליקציה, שמופיע גם בלשונית הדפדפן ובמסך הבית. כשהדפדפן לא מצליח לקבל את האימות של Google, מופיעה הודעה עם הסבר מה לעשות, והתקלה נשלחת למנהל כשהחיבור חוזר. ההודעה \"יש הרפתקה פעילה\" כבר לא מופיעה במעקב ההרפתקה ובספר ההרפתקה."],
 ["1.36","רקעים חדשים למצב כהה, ציורים כהים משלהם במקום הציורים הבהירים בהיפוך צבעים. הרשימות של המנהל (כניסות ושגיאות) נקראות רק מהשרת: כשאין חיבור מוצגת הודעה עם הסיבה, אחרי 20 שניות לכל היותר, ושום דבר חלקי לא נשמר. בלשונית \"כניסות\" נוסף כפתור \"טעינה מלאה\". תוקן כפתור \"רענון\" בלשונית \"שגיאות\"."],
@@ -4744,6 +4776,7 @@ function combatHTML(){
      <div class="acts"><button class="btn small" data-act="surprise">בדיקת הפתעה</button><button class="btn small" data-act="init">${cb.first?"גלגול יוזמה מחדש":"גלגול יוזמה"}</button>
      ${cb.first?`<button class="btn primary small" data-act="next">${cb.side===0?"לצד הבא":"לסיבוב הבא"} ←</button>`:""}<button class="btn small del" data-act="combat-end">סיום הקרב</button></div></div>
    ${cb.surprise?`<p class="small">${esc(cb.surprise)}</p>`:""}
+   ${cbRoomSlot()}
    ${cb.first?"":`<p class="muted small">הפתעה: כל צד שעלול להיות מופתע מגלגל ק6, ו־1–2 מופתע (ש 59). יוזמה: ק10 לכל צד, הגבוה פועל ראשון, ומגלגלים פעם אחת בקרב (ש 60–61).</p>`}
    ${order.map((k,i)=>sideHTML(k,i)).join("")}
    <details class="madd" ${cb.mons.length?"":"open"}><summary>הוספת מפלצות לקרב</summary>
@@ -4941,6 +4974,7 @@ function renderAdv(){
   const wasOpen=$("monForm")&&$("monForm").closest("details").open;
   $("advCombat").innerHTML=PL?combatPlayersHTML():combatHTML();
   if(wasOpen&&$("monForm")) $("monForm").closest("details").open=true;
+  cbRoomDraw();
   $("advCombatBox").classList.toggle("live",!!a.combat);
   const tf=new Intl.DateTimeFormat("he-IL",{hour:"2-digit",minute:"2-digit"});
   $("advLog").innerHTML=a.log.length?a.log.map((x,i)=>`<li><span class="lg-t"><span class="muted num">${tf.format(new Date(x.at))}${x.r?` · ס׳ ${x.r}`:""}</span> ${esc(logTxt(x.t))}</span><button class="lg-x" data-act="log-rm" data-i="${i}" aria-label="מחיקת השורה">✕</button></li>`).join(""):'<li class="muted">היומן ריק.</li>';
@@ -4958,12 +4992,38 @@ function lightPlayersHTML(){
   return lit.map(L=>`<span class="ltchip${L.left!=null&&L.left<=600?" low":""}">${LT[L.kind].icon} ${esc(LT[L.kind].name)} של ${esc(lightWho(L))}${L.left!=null?` · נותרו ${durTxt(L.left)}`:""}</span>`).join(" ");
 }
 /* player mode: the fight as the players see it. No numbers about the monsters, and the invisible are not listed */
+/* a fight that started from a room in the adventure book: that room alone, cut from the players' map (as on the dungeon map: the rest stays hidden) */
+let CBR={key:"",cv:null};
+function cbRoomSlot(){ const r=adv().combat&&adv().combat.room; return r&&r.book&&r.room!=null?`<div class="cb-room" id="cbRoom" hidden></div>`:""; }
+async function cbRoomDraw(){
+  const slot=$("cbRoom"), r=adv().combat&&adv().combat.room; if(!slot||!r) return;
+  try{
+    if(!QINDEX) await qLoadIndex(); const b=await qLoadBook(r.book); if(!b||!$("cbRoom")) return;
+    const rid=String(r.room), M=bookMaps(b).find(m=>m.players&&m.players.file&&m.players.regions&&m.players.regions[rid]); if(!M) return;
+    const P=M.players, key=r.book+"|"+M.id+"|"+rid+"|"+P.file;
+    const put=()=>{ const s=$("cbRoom"); if(!s||!CBR.cv) return; if(CBR.cv.parentNode!==s){ s.innerHTML=""; s.appendChild(CBR.cv); } s.hidden=false; };
+    if(CBR.key===key&&CBR.cv){ put(); return; }
+    const im=pmImg(P.file), pats=(P.patches||[]).filter(x=>String(x.room)===rid).map(x=>({box:x.box,im:pmImg(x.file)}));
+    const ready=x=>x.complete&&x.naturalWidth;
+    if(!ready(im)||pats.some(x=>!ready(x.im))){ [im,...pats.map(x=>x.im)].forEach(x=>{ if(!ready(x)) x.addEventListener("load",()=>cbRoomDraw(),{once:true}); }); return; }
+    const full=document.createElement("canvas"); drawPMap(full,im,{[rid]:P.regions[rid]},[rid],pats);
+    /* the room's box on the map, with a little of the parchment around it */
+    let x0=100,y0=100,x1=0,y1=0; for(const poly of P.regions[rid]) for(const [x,y] of poly){ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); }
+    const W=full.width,H=full.height, pad=Math.max(W,H)*0.02;
+    const sx=Math.max(0,x0/100*W-pad), sy=Math.max(0,y0/100*H-pad), sw=Math.min(W,x1/100*W+pad)-sx, sh=Math.min(H,y1/100*H+pad)-sy; if(sw<4||sh<4) return;
+    const cv=document.createElement("canvas"); cv.width=Math.round(sw); cv.height=Math.round(sh); cv.className="cb-room-cv";
+    cv.setAttribute("role","img"); cv.setAttribute("aria-label","החדר שבו מתנהל הקרב, מתוך המפה של השחקנים");
+    const g=cv.getContext("2d"); g.fillStyle="#efe6d2"; g.fillRect(0,0,cv.width,cv.height); g.drawImage(full,sx,sy,sw,sh,0,0,cv.width,cv.height);
+    CBR={key,cv}; put();
+  }catch(e){ console.warn("combat room",e); }
+}
 function combatPlayersHTML(){
   const cb=adv().combat; if(!cb) return `<p class="muted">אין קרב פעיל.</p>`;
   const hide=m=>(m.cond||[]).includes("בלתי נראה");
   const st=m=>m.out==="dead"?["מת","dead"]:m.out==="fled"?["ברח",""]:m.out==="subdued"?["הובס / נכנע",""]:(m.hurt||(m.hpMax&&m.hp<m.hpMax))?["פצוע","hurt"]:["חי",""];
   const ms=cb.mons.filter(m=>!hide(m));
   return `<h3 class="pcmb-h">קרב פעיל · סיבוב ${cb.round}</h3>
+    ${cbRoomSlot()}
     ${ms.length?`<ul class="pcmb">${ms.map(m=>{const [t,k]=st(m), cs=(m.cond||[]).filter(x=>x!=="בלתי נראה");
       return `<li class="${m.out?"out":""}"><b>${esc(m.name)}</b><span class="mst ${k}">${t}</span>${!m.out?cs.map(x=>`<span class="mst">${esc(x)}</span>`).join(""):""}</li>`;}).join("")}</ul>`:'<p class="muted small">לא נראות מפלצות.</p>'}`;
 }
