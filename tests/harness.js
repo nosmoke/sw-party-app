@@ -41,5 +41,12 @@ function suite(title){ const R=[]; return {
   async done(H){ if(H){ if(H.errors.length) R.push(["no page errors",false]),console.log("  ✗ page errors:\n    "+H.errors.join("\n    ")); await H.close(); }
     const bad=R.filter(r=>!r[1]).length; console.log((bad?"✗ ":"✓ ")+title+": "+(R.length-bad)+"/"+R.length); process.exitCode=bad?1:0; } }; }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+/* game helpers (through the app's own functions, the way its buttons call them) */
+async function newGame(p,name){ const before=await p.E("GAME"); await p.E(`(()=>{ if($("backupPanel").hidden) $("backupBtn").click(); })()`); await wait(250);
+  await p.E(`(()=>{ $("gmNewName").value=${JSON.stringify(name)}; gmCreate(); })()`); const code=await until(()=>p.E("GAME").then(g=>g&&g!==before&&g)); await p.E(`(()=>{ setMode("dm"); $("backupPanel").hidden=true; $("backupBtn").setAttribute("aria-expanded","false"); })()`); await wait(300); return code; }
+async function join(p,code){ await p.E(`gmJoin("${code}")`); return until(()=>p.E(`GAME==="${code}"`)); }
+async function openSet(p,tab){ await p.E(`(()=>{ if($("backupPanel").hidden) $("backupBtn").click(); })()`); await wait(200);
+  if(tab){ await p.E(`(()=>{ const b=document.querySelector('[data-st="${tab}"]'); if(b) b.click(); })()`); await wait(300); } }
+async function shot(p,name){ try{ require("fs").mkdirSync(__dirname+"/shots",{recursive:true}); await p.screenshot({path:__dirname+"/shots/"+name+".png"}); }catch(e){} }
 async function until(fn,ms=6000,step=150){ const t=Date.now(); for(;;){ try{ const v=await fn(); if(v) return v; }catch(e){} if(Date.now()-t>ms) return false; await wait(step); } }
-module.exports={start,suite,wait,until};
+module.exports={start,suite,wait,until,newGame,join,openSet,shot};

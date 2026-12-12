@@ -1,0 +1,1 @@
+{ "name": "sw-party-app-tests", "private": true, "description": "the app's tests: bash tools/test.sh", "dependencies": { "playwright": "1.66.0" } }
