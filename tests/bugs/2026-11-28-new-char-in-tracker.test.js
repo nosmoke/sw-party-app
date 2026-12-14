@@ -10,4 +10,4 @@ const {start,suite,until,wait,newGame}=require("../harness");
   T.check("the tracker shows the new card",await p.E(`[...document.querySelectorAll("#advPane *")].some(e=>e.children.length===0&&e.textContent.trim()==="חדשה לגמרי")`));
   T.check("no failed card",await p.E(`!$("advPane").textContent.includes("הכרטיס לא הוצג")`));
   await T.done(H);
-})().catch(e=>{ console.error(e); process.exitCode=1; });
+})().catch(e=>{ console.error("✗ the test stopped with an error:",e); process.exit(1); });

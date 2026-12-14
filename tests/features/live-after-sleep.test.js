@@ -33,4 +33,4 @@ const {start,suite,until,wait}=require("../harness");
   T.check("back online: the warning goes away",await until(()=>pl.E(`!$("netLine").classList.contains("bad")`)),await pl.E(`$("netTxt").textContent`));
   T.check("the DM's own screen has no status line",await dm.E(`$("netLine").hidden`));
   await T.done(H);
-})().catch(e=>{ console.error(e); process.exitCode=1; });
+})().catch(e=>{ console.error("✗ the test stopped with an error:",e); process.exit(1); });

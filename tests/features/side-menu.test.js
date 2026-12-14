@@ -26,4 +26,4 @@ const {start,suite,until,wait}=require("../harness");
   T.check("after scrolling, the round menu button is there",await p.isVisible("#sideFab"));
   await p.click("#sideFab"); await wait(300); T.check("…and it opens the drawer",await p.E(`document.documentElement.classList.contains("side-m")`));
   await T.done(H);
-})().catch(e=>{ console.error(e); process.exitCode=1; });
+})().catch(e=>{ console.error("✗ the test stopped with an error:",e); process.exit(1); });

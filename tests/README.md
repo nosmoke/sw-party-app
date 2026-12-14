@@ -19,3 +19,10 @@
 ## הרצה
 - הכול: `bash tools/test.sh` · רק חלק: `bash tools/test.sh bugs` · קובץ אחד: `cd tests && node features/side-menu.test.js`
 - דפדפן: `SW_CHROME` (ברירת מחדל: הכרומיום של סביבת Claude).
+
+## ב־GitHub
+- בכל דחיפה ל־main רץ `Tests and tag` (‏.github/workflows/tag-version.yml): בנייה, בדיקה ש־index.html נבנה מ־src/app.html, וכל הבדיקות.
+  קומיט "Version X.YY" מקבל תג ו־release **רק אם הבדיקות עברו**. צילומי המסך נשמרים 14 יום (Artifacts של הריצה).
+- כשריצה נכשלת, GitHub שולח מייל לבעל המאגר (ברירת המחדל: Settings › Notifications › Actions).
+  Claude בודק את תוצאת הריצה אחרי כל דחיפה (`gh run watch`) ולפני כל דיווח על תיוג.
+- קובץ שנתקע נעצר אחרי 200 שניות (SW_FILE_LIMIT) ונספר ככישלון.

@@ -18,4 +18,4 @@ const {start,suite,until,wait,newGame,openSet}=require("../harness");
   await p.E(`window.__offline=false`); await p.click("#erRefresh");
   T.check("the errors' refresh button loads the list",await until(()=>p.E(`$("gmErrs").textContent.includes("שגיאה לדוגמה")`)),await p.E(`$("gmErrs").textContent.slice(0,120)`));
   await T.done(H);
-})().catch(e=>{ console.error(e); process.exitCode=1; });
+})().catch(e=>{ console.error("✗ the test stopped with an error:",e); process.exit(1); });

@@ -22,4 +22,4 @@ const {start,suite,until,wait}=require("../harness");
   await p2.click("#verGo"); await p2.waitForURL(u=>u.toString().includes("v="+nv),{timeout:8000}).catch(()=>{});
   T.check("\"update now\" reloads at a new address",p2.url().includes("?v="+nv),p2.url());
   await T.done(H);
-})().catch(e=>{ console.error(e); process.exitCode=1; });
+})().catch(e=>{ console.error("✗ the test stopped with an error:",e); process.exit(1); });

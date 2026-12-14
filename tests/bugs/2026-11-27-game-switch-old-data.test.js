@@ -15,4 +15,4 @@ const {start,suite,until,wait,newGame,join}=require("../harness");
   T.check("game B: the tracker shows B, not A",await until(()=>pl.E(`$("advPane").textContent.includes("בית")&&!$("advPane").textContent.includes("אלף")`)));
   T.check("the screen marked in the menu is the one shown",await pl.E(`document.querySelector('#topHeader .views a[aria-current=true]').dataset.v==="adv"&&!$("advPane").hidden`));
   await T.done(H);
-})().catch(e=>{ console.error(e); process.exitCode=1; });
+})().catch(e=>{ console.error("✗ the test stopped with an error:",e); process.exit(1); });

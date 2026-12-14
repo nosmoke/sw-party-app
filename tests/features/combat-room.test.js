@@ -26,4 +26,4 @@ const {start,suite,until,wait,newGame,shot}=require("../harness");
     await p.context().close();
   }
   await T.done(H);
-})().catch(e=>{ console.error(e); process.exitCode=1; });
+})().catch(e=>{ console.error("✗ the test stopped with an error:",e); process.exit(1); });

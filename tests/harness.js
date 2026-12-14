@@ -19,6 +19,8 @@ function makeDB(){ const D=new Map();
     batch:a=>{ for(const [o,p,d] of a.ops) op[o]({p,d}); return null; } };
   return {D,call:(o,a)=>JSON.stringify(op[o](JSON.parse(a))??null)}; }
 async function start(){
+  /* a file that hangs (a promise that never settles) fails instead of holding up the run */
+  const lim=Number(process.env.SW_FILE_LIMIT||200)*1000; setTimeout(()=>{ console.log("✗ the file did not finish within "+lim/1000+" seconds"); process.exit(1); },lim).unref();
   const mock=fs.readFileSync(path.join(__dirname,"mock-ext.js"));
   const srv=http.createServer((rq,r)=>{ let u=decodeURIComponent(rq.url.split("?")[0]); if(u==="/") u="/index.html";
     if(u==="/ext.js"){ r.writeHead(200,{"content-type":"text/javascript"}); r.end(mock); return; }
