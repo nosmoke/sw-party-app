@@ -51,6 +51,13 @@ async function newGame(p,name){ const before=await p.E("GAME"); await p.E(`(()=>
 async function join(p,code){ await p.E(`gmJoin("${code}")`); return until(()=>p.E(`GAME==="${code}"`)); }
 async function openSet(p,tab){ await p.E(`(()=>{ if($("backupPanel").hidden) $("backupBtn").click(); })()`); await wait(200);
   if(tab){ await p.E(`(()=>{ const b=document.querySelector('[data-st="${tab}"]'); if(b) b.click(); })()`); await wait(300); } }
+/* answers yes in the app's confirm dialog (ask) */
+async function yes(p){ await until(()=>p.E(`!$("scrim").hidden`),3000); await p.E(`$("dlgYes").click()`); await wait(150); }
+/* a DM with a game and one character of the given class (and ability scores), on the given screen */
+async function dmWithChar(H,{name="דמות בדיקה",cls="fighter",ab={},hash="#sheet",w,h,dark}={}){
+  const p=await H.device("DM",{user:{uid:"dm-"+Math.random().toString(36).slice(2,7),email:"dm@x.test",google:true},hash,w,h,dark});
+  await newGame(p,"בדיקה"); await p.E(`(()=>{ const c=newChar(${JSON.stringify(name)}); c.cls=${JSON.stringify(cls)}; Object.assign(c,${JSON.stringify(Object.assign({str:12,dex:12,con:12,int:12,wis:12,cha:12},ab))});
+    state.chars=[c]; state.current=c.id; schedule(); renderAll(); })()`); await wait(250); return p; }
 async function shot(p,name){ try{ require("fs").mkdirSync(__dirname+"/shots",{recursive:true}); await p.screenshot({path:__dirname+"/shots/"+name+".png"}); }catch(e){} }
 async function until(fn,ms=6000,step=150){ const t=Date.now(); for(;;){ try{ const v=await fn(); if(v) return v; }catch(e){} if(Date.now()-t>ms) return false; await wait(step); } }
-module.exports={start,suite,wait,until,newGame,join,openSet,shot};
+module.exports={start,suite,wait,until,newGame,join,openSet,shot,yes,dmWithChar};

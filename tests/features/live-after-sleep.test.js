@@ -28,8 +28,10 @@ const {start,suite,until,wait}=require("../harness");
   await pl.E(`(()=>{ window.__offline=true; netCheck("idle"); })()`);
   T.check("no server: a clear warning with a reconnect button",await until(()=>pl.E(`$("netLine").classList.contains("bad")&&!$("netGo").hidden`)),await pl.E(`$("netTxt").textContent`));
   await pl.screenshot({path:__dirname+"/../shots/net-bad.png"}).catch(()=>{});
-  await pl.E(`window.__offline=false`); await pl.click("#netGo");
-  T.check("the reconnect button works for a player (not blocked like the rest of the tracker)",await until(()=>pl.E(`(SW_EXT.__reconnects||0)>=3`)),await pl.E(`SW_EXT.__reconnects`));
+  /* the button is pressed while still offline (back online, the live connection clears the warning by itself and the button goes) */
+  const r0=await pl.E(`SW_EXT.__reconnects||0`); await pl.click("#netGo",{timeout:5000});
+  T.check("the reconnect button works for a player (not blocked like the rest of the tracker)",await until(()=>pl.E(`(SW_EXT.__reconnects||0)>${r0}`)),await pl.E(`SW_EXT.__reconnects`));
+  await pl.E(`window.__offline=false`);
   T.check("back online: the warning goes away",await until(()=>pl.E(`!$("netLine").classList.contains("bad")`)),await pl.E(`$("netTxt").textContent`));
   T.check("the DM's own screen has no status line",await dm.E(`$("netLine").hidden`));
   await T.done(H);

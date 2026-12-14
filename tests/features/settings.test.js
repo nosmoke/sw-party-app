@@ -1,0 +1,22 @@
+/* settings: the look (auto / light / dark, per device), a backup and restoring it on another device, a second DM for a game */
+const {start,suite,until,wait,newGame,join,yes}=require("../harness");
+(async()=>{ const T=suite("settings"), H=await start();
+  const p=await H.device("DM",{user:{uid:"dm",email:"dm@x.test",google:true}});
+  T.check("the look starts on auto",await p.E(`getTheme()==="auto"&&!document.documentElement.dataset.theme`));
+  await p.click("#themeBtn"); T.check("a click: light",await p.E(`getTheme()==="light"&&document.documentElement.dataset.theme==="light"`));
+  await p.click("#themeBtn"); T.check("another: dark",await p.E(`getTheme()==="dark"&&document.documentElement.dataset.theme==="dark"`));
+  await p.reload(); await p.waitForFunction(()=>typeof window.__e==="function");
+  T.check("the device remembers it",await p.E(`document.documentElement.dataset.theme==="dark"`));
+  await p.E(`(()=>{ state.chars=[newChar("מגובה א"),newChar("מגובה ב")]; state.current=state.chars[0].id; schedule(); renderAll(); })()`);
+  const backup=await p.E(`backupJSON()`);
+  const q=await H.device("other device");
+  await q.E(`restoreFrom(${JSON.stringify(backup)})`); await yes(q);
+  T.check("a backup restores the characters on another device",await q.E(`state.chars.map(c=>c.name).join()==="מגובה א,מגובה ב"`),await q.E(`state.chars.map(c=>c.name).join()`));
+  await q.E(`restoreFrom("לא גיבוי")`); T.check("a file that is not a backup is refused",await q.E(`$("scrim").hidden&&state.chars.length===2`));
+  const code=await newGame(p,"שני מנחים");
+  const co=await H.device("co-DM",{user:{uid:"co",email:"co@x.test",google:true}}); await join(co,code);
+  T.check("an account not on the list is not a DM of the game",await co.E(`!gIsDM()`));
+  await p.E(`gmSetDms(["co@x.test"])`); await wait(300);
+  T.check("added by the owner: it is a DM of the game",await until(()=>co.E(`!!GMETA&&GMETA.dms.includes("co@x.test")&&gIsDM()`)));
+  await T.done(H);
+})().catch(e=>{ console.error("✗ the test stopped with an error:",e); process.exit(1); });

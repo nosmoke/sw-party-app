@@ -1,0 +1,22 @@
+/* combat: monsters in, initiative, rounds and sides, damage and death, a fallen character bleeding, the end with XP to the pool */
+const {start,suite,until,wait,dmWithChar,yes,shot}=require("../harness");
+(async()=>{ const T=suite("combat"), H=await start();
+  const p=await dmWithChar(H,{name:"לוחמת",cls:"fighter",hash:"#adv"});
+  await p.E(`(()=>{ const c=cur(); c.hpMax=10; c.hp=10; state.adv.sec=1; startCombat([{name:"גובלין",count:3,hd:"1-1",ac:13,xp:10},{name:"אורק",count:1,hp:6,ac:12,xp:15}],"מארב"); })()`); await wait(200);
+  T.check("the monsters are in, numbered",await p.E(`adv().combat.mons.map(m=>m.name).join()==="גובלין 1,גובלין 2,גובלין 3,אורק"`),await p.E(`adv().combat.mons.map(m=>m.name).join()`));
+  T.check("monsters without fixed HP rolled theirs (at least 1)",await p.E(`adv().combat.mons.every(m=>m.hp>=1&&m.hp===m.hpMax)`));
+  await p.E(`rollInit()`); T.check("initiative decides who acts first",await p.E(`["p","m"].includes(adv().combat.first)&&adv().combat.init.p>=1`));
+  await p.E(`nextSide()`); await p.E(`nextSide()`); T.check("two sides make a round",await p.E(`adv().combat.round===2&&adv().combat.side===0`));
+  await p.E(`(()=>{ const o=adv().combat.mons.find(m=>m.base==="אורק"); changeMon(o,-10); renderAdv(); })()`);
+  T.check("a monster at 0 HP is dead (ש 65)",await p.E(`adv().combat.mons.find(m=>m.base==="אורק").out==="dead"`));
+  await p.E(`(()=>{ changePC(cur(),-12,"גרזן"); renderAdv(); })()`);
+  T.check("a character at 0 or less is unconscious",await p.E(`cur().hp===-2&&cur().cond.includes("מחוסר הכרה")`),await p.E(`JSON.stringify({hp:cur().hp,cond:cur().cond})`));
+  await p.E(`(()=>{ nextSide(); nextSide(); })()`);
+  T.check("…and loses 1 HP each round until stabilized (ש 64)",await p.E(`cur().hp===-3`),await p.E(`cur().hp`));
+  T.check("the tracker shows the fight to the DM",await p.E(`$("advPane").textContent.includes("גובלין 2")`));
+  await shot(p,"combat");
+  await p.E(`endCombat()`); await yes(p);
+  T.check("ending: the fight is closed and the defeated monsters' XP goes to the pool",await p.E(`!adv().combat&&adv().xpPool===15`),await p.E(`adv().xpPool`));
+  T.check("the rounds count as adventure time (3 rounds = 30 seconds)",await p.E(`adv().sec===1+30`),await p.E(`adv().sec`));
+  await T.done(H);
+})().catch(e=>{ console.error("✗ the test stopped with an error:",e); process.exit(1); });

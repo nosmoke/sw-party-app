@@ -1,0 +1,20 @@
+/* the equipment shop: cart, totals, buying with the purse, not buying past it, the DM's gift without payment */
+const {start,suite,until,wait,dmWithChar,yes,shot}=require("../harness");
+(async()=>{ const T=suite("equipment shop"), H=await start();
+  const p=await dmWithChar(H,{name:"קונה",hash:"#shop"});
+  await p.E(`(()=>{ const c=cur(); c.money=10; c.spent=0; c.gain=0; c.cart=[]; c.inv=[]; schedule(); renderAll(); })()`);
+  await p.E(`(()=>{ addItem(ITEMS.find(i=>i.id==="rope")); addItem(ITEMS.find(i=>i.id==="torch"),5); renderAll(); })()`); await wait(150);
+  T.check("items go into the cart",await p.E(`cur().cart.length===2&&cur().cart.find(l=>l.ref==="torch").qty===5`));
+  T.check("the cart's total",await p.E(`Math.abs(totals(cur()).cost-toC(1+0.05))<1`),await p.E(`totals(cur()).cost`));
+  await p.E(`buyCart()`); await yes(p);
+  T.check("buying moves the items to the character",await p.E(`!cur().cart.length&&cur().inv.some(l=>l.ref==="rope")&&cur().inv.find(l=>l.ref==="torch").qty===5`));
+  T.check("…and takes the money from the purse",await p.E(`purse(cur())===toC(10-1.05)`),await p.E(`purse(cur())`));
+  await p.E(`(()=>{ addItem(ITEMS.find(i=>i.id==="tent")); addItem(ITEMS.find(i=>i.id==="silkrope")); renderAll(); buyCart(); })()`); await wait(200);
+  T.check("no buying past what is in the purse",await p.E(`$("scrim").hidden&&cur().cart.length===2`));
+  const before=await p.E(`purse(cur())`); await p.E(`giftCart()`); await yes(p);
+  T.check("the DM's gift moves the items without paying",await p.E(`!cur().cart.length&&cur().inv.some(l=>l.ref==="tent")&&purse(cur())===${before}`));
+  await p.E(`setMode("player")`); await p.E(`(()=>{ addItem(ITEMS.find(i=>i.id==="chalk")); renderAll(); giftCart(); })()`); await wait(200);
+  T.check("players have no gift",await p.E(`$("scrim").hidden&&cur().cart.length===1`));
+  await shot(p,"shop");
+  await T.done(H);
+})().catch(e=>{ console.error("✗ the test stopped with an error:",e); process.exit(1); });

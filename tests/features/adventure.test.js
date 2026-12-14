@@ -1,0 +1,22 @@
+/* the adventure tracker: the clock, lights burning out, rest, sharing XP and coins, the log */
+const {start,suite,until,wait,dmWithChar,yes,shot}=require("../harness");
+(async()=>{ const T=suite("adventure tracker"), H=await start();
+  const p=await dmWithChar(H,{name:"מאירה",cls:"fighter",hash:"#adv"});
+  await p.E(`(()=>{ const c=cur(); c.hpMax=8; c.hp=3; c.xp=0; c.inv=[{key:uid(),ref:"torch",name:"לפיד",p:0.01,w:0.5,qty:2}]; state.adv.sec=1; schedule(); renderAll(); })()`); await wait(200);
+  T.check("an adventure is running",await p.E(`advRunning()`));
+  T.check("lighting a torch uses one",await p.E(`(()=>{ const ok=addLight(cur(),"torch"); return ok&&itemCount(cur(),"torch")===1&&adv().lights.length===1; })()`));
+  await p.E(`advTime(1800,"חיפוש")`);
+  T.check("half an hour: still lit",await p.E(`adv().lights[0]&&adv().lights[0].lit&&adv().lights[0].left===1800`));
+  await p.E(`advTime(1800,"עוד")`);
+  T.check("after an hour the torch is gone and the party is in the dark (ש 43)",await p.E(`!adv().lights.length&&adv().dark===true`));
+  T.check("the clock moved and the log says so",await p.E(`adv().sec===3601&&adv().log.some(l=>l.t.startsWith("עבר זמן"))`),await p.E(`adv().sec`));
+  await p.E(`advTime(86400,"יום שלם")`); T.check("a full day moves the day on",await p.E(`adv().day===2`),await p.E(`adv().day`));
+  await p.E(`rest("night")`); await yes(p);
+  T.check("a night's rest heals (1 + CON, at least 1) and starts a new day",await p.E(`cur().hp>3&&adv().day===3&&adv().sec===0`),await p.E(`JSON.stringify({hp:cur().hp,day:adv().day})`));
+  await p.E(`(()=>{ const b=newChar("שנייה"); b.cls="thief"; b.hpMax=4; b.hp=4; state.chars.push(b); adv().xpPool=1001; renderAll(); splitXP(); })()`); await yes(p);
+  T.check("XP is split equally (with the personal bonus) and the remainder stays",await p.E(`state.chars.every(c=>c.xp>=500)&&adv().xpPool===1`),await p.E(`JSON.stringify({xp:state.chars.map(c=>c.xp),pool:adv().xpPool})`));
+  await p.E(`splitGold(3)`); await yes(p);
+  T.check("coins are split between the characters",await p.E(`state.chars.every(c=>c.gain===toC(1.5))`),await p.E(`state.chars.map(c=>c.gain).join()`));
+  await shot(p,"adventure");
+  await T.done(H);
+})().catch(e=>{ console.error("✗ the test stopped with an error:",e); process.exit(1); });
