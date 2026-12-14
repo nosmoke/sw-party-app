@@ -1,7 +1,9 @@
 /* tests only: a local server for the built page (index.html) with the Firebase stand-in, a shared in-memory "server" for the data,
    and helpers. Used by every file in tests/. */
 const {chromium}=require("playwright"); const fs=require("fs"), http=require("http"), path=require("path");
-const ROOT=path.resolve(__dirname,".."), CHROME=process.env.SW_CHROME||"/opt/pw-browsers/chromium-1243/chrome-linux64/chrome";
+const ROOT=path.resolve(__dirname,".."), LOCAL="/opt/pw-browsers/chromium-1243/chrome-linux64/chrome";
+/* the browser: SW_CHROME if set; else the one in Claude's workspace; else Playwright's own (GitHub: npx playwright install chromium) */
+const CHROME=process.env.SW_CHROME||(fs.existsSync(LOCAL)?LOCAL:undefined);
 function makeDB(){ const D=new Map();
   const get=p=>D.has(p)?JSON.parse(D.get(p)):null;
   const setp=(o,k,v)=>{ const a=k.split("."); let x=o; for(let i=0;i<a.length-1;i++){ x=x[a[i]]=x[a[i]]&&typeof x[a[i]]==="object"?x[a[i]]:{}; } x[a[a.length-1]]=v; };

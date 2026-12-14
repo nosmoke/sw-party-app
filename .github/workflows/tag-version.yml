@@ -1,13 +1,48 @@
-# Creates the tag and release vX.Y whenever a commit pushed to main starts with "Version X.Y".
+# On every push to main (and by hand from the Actions tab): the tests run (bash tools/test.sh).
+# A commit that starts with "Version X.Y" gets its tag and release vX.Y – only when the tests passed.
 # The release notes come from that version's entry in RELEASES inside index.html.
-name: Tag version
+name: Tests and tag
 on:
   push:
     branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        working-directory: tests
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-core fonts-dejavu-core >/dev/null || true
+      - name: index.html is built from src/app.html
+        run: |
+          bash tools/build.sh
+          git diff --exit-code -- index.html version.json || { echo "::error::index.html / version.json were not rebuilt from src/app.html (run bash tools/build.sh)"; exit 1; }
+      - name: Run the tests
+        run: bash tools/test.sh
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: tests/shots/
+          retention-days: 14
   tag:
+    needs: tests
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
