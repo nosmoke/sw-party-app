@@ -32,6 +32,9 @@ jobs:
           bash tools/build.sh
           git diff --exit-code -- index.html version.json || { echo "::error::index.html / version.json were not rebuilt from src/app.html (run bash tools/build.sh)"; exit 1; }
       - name: Run the tests
+        env:
+          SW_TEST_VERBOSE: "1"
+          SW_TEST_TIMEOUT: "240"
         run: bash tools/test.sh
       - name: Screenshots
         if: always()

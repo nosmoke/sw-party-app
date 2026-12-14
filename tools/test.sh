@@ -8,9 +8,14 @@ bash ../tools/build.sh || { echo "הבנייה נכשלה"; exit 2; }
 rm -rf shots; mkdir -p shots
 pass=0; fail=0; failed=()
 for f in $(ls smoke/*.test.js features/*.test.js bugs/*.test.js 2>/dev/null | grep -- "${1:-}"); do
-  out=$(timeout 600 node "$f" 2>&1); code=$?
-  if [ $code -eq 0 ]; then pass=$((pass+1)); echo "✓ $f — $(echo "$out" | tail -1 | sed 's/^✓ //')"
-  else fail=$((fail+1)); failed+=("$f"); echo "✗ $f"; echo "$out" | grep -E "✗|Error|error" | head -15 | sed 's/^/    /'; fi
+  # each file at most ${SW_TEST_TIMEOUT:-300} seconds; SW_TEST_VERBOSE=1 prints every check as it runs (GitHub does)
+  out=$(mktemp)
+  if [ -n "$SW_TEST_VERBOSE" ]; then echo "▶ $f"; timeout "${SW_TEST_TIMEOUT:-300}" node "$f" 2>&1 | tee "$out" | sed 's/^/    /'; code=${PIPESTATUS[0]}
+  else timeout "${SW_TEST_TIMEOUT:-300}" node "$f" >"$out" 2>&1; code=$?; fi
+  if [ $code -eq 0 ]; then pass=$((pass+1)); echo "✓ $f — $(tail -1 "$out" | sed 's/^✓ //')"
+  else fail=$((fail+1)); failed+=("$f"); [ $code -eq 124 ] && echo "✗ $f – נעצר אחרי ${SW_TEST_TIMEOUT:-300} שניות" || echo "✗ $f"
+    [ -z "$SW_TEST_VERBOSE" ] && grep -E "✗|Error|error" "$out" | head -15 | sed 's/^/    /'; fi
+  rm -f "$out"
 done
 echo
 echo "סיכום: $pass קבצים עברו, $fail נכשלו. צילומי מסך: tests/shots/"
